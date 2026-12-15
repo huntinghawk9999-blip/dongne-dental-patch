@@ -23,7 +23,7 @@ cv.addEventListener('pointerdown',e=>{
     if((S.t2===2||S.t2==='r2')&&h.zone==='cell'&&h.ci===0){S.t2=0;sel=null;save();tutUI();chairInfo(1,0);toast('체어 성능을 올리면 진료 속도가 빨라져요');return}
   }
   if(!h||h.zone==='wait'){sel=null;return}
-  if(h.zone==='gauge'){openSheet('staff');return}
+  if(h.zone==='gauge'){if(TEST&&p.x>=LW-24){act('reset');return}openSheet('staff');return}// 20.0.x: 집 그림 = 테스트 초기화
   const r=S.rooms[h.ri];
   if(!r.open){askOpen(h.ri);return}
   if(sel){tryAssign(sel,h.ri,h.zone==='cell'?h.ci:null);sel=null;return}

@@ -12,6 +12,8 @@ function waitingRoom(){
   if(dl&&cd){const dx=I(69),dy=J(318)+(rm()?0:(T>>5)%2*.5);put2(cd,dx,dy);
     if(dp&&tired(dp)>0){const sw=V2('ui/sweat');if(sw)put2(sw,dx+(cd.width-sw.width)/4,dy-sw.height/2)}}
   if(dk)put2(dk,I(46),J(330));
+  // 22판 QA: 데스크 옆 '시설' 단추(진료실 '관리'와 같은 그림). 시설 창을 한 번 열기 전까지 손가락이 까딱여요(S.facSeen)
+  {const fb=V2('ui/btn_manage');if(fb)put2(fb,I(9),J(334));if(!S.facSeen&&!S.tut){const fg=V2('ui/code/finger');if(fg)put2(fg,I(10),J(298)+(rm()?0:Math.abs(((T>>2)%16)-8)/2))}}
   // 대기 의자와 앉은 환자
   const xs=seatXs(seats());
   if(xs.length>=8){const bg=bldBG();if(bg)b.drawImage(bg,232,328,18,46,I(303),J(328),9,23)}// QA C3: 의자 8개면 화분을 벽으로 덮음
@@ -116,7 +118,10 @@ function cellArt(ri,ci){
   const rem=busy&&ch.walk>0&&ch.walk0?ch.walk:0,wt=Math.max(.01,(ch.walk0||0)-SIT),wa=rem>SIT?Math.min(1,(ch.walk0-rem)/wt):1,se=rem>0&&rem<=SIT?SIT-rem:null,seated=busy&&!rem,k=busy?pk(ch.p):'';
   const cname=!busy?'empty':seated?k:rem>SIT?(wa>.95?'empty_up':wa>.85?'empty_half':'empty'):se<.15?'empty_up':se<.4?k+'_sit':k+'_half';
   const cs=V2('chair_seat_s/'+cname)||V2('chair_seat_s/'+(seated||se>=.15?k:'empty'));
-  if(cs)put2(flip(cs),I(CHX[ci]),J(rt+19));
+  // 21판: 2세대부터 빈 체어·환자 누운 체어는 세대 그림(gen{g}, 환자 종류별 gen{g}_pat_{k}, 없으면 gen{g}_pat). 앉고 일어나는 중간 그림은 지금 그림
+  const gn=(pt(ch),ch.g>1)?(cname==='empty'?V2('chair_gen/gen'+ch.g):seated?(V2('chair_gen/gen'+ch.g+'_pat_'+k)||V2('chair_gen/gen'+ch.g+'_pat')):null):null;
+  if(gn||cs)put2(flip(gn||cs),I(CHX[ci]),J(rt+19));
+  if(ch.swapT&&Date.now()-ch.swapT<800){const sw=V2('chair_gen/ui/swap'+Math.min(3,Math.floor((Date.now()-ch.swapT)/200)));if(sw)put2(flip(sw),I(CHX[ci]),J(rt+19))}
   if(busy&&(rem>SIT||se!=null&&se<.15)){const d=(CHX[ci]-30)*wa,ws=walkSp(k,'side',se!=null?3:d);if(ws.sp){const px=10+(CHX[ci]-20)*wa;put2(ws.sp,I(px),J(rt+93)-ws.sp.height/2+ws.dy)}}
   // 이 체어를 실제로 맡은 직원만 체어 왼쪽에 뒷모습으로(체어 위에 그림)
   // 18판 애니메이션: 진료 중엔 t1↔t2 0.4초씩 4번 뒤 0.6초 쉼, 쉴 땐 1.2초 주기로 1도트 숨쉬기(직원마다 시작이 달라요)
@@ -190,6 +195,7 @@ function draw(){
   ctx.imageSmoothingEnabled=false;ctx.fillStyle=OL;ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(buf,0,0,LW*K,LH*K);
   DLB.forEach(([x,y,l])=>txt(String(l),x,y,8.5,'#fff','center',8,OL));
   if(!deskLv())txt('접수',I(83),J(364),11,C.ink,'center',30,'#fff');
+  txt('시설',I(24),J(371),10,C.ink,'center',15,'#fff');
   if(!S.queue.length)txt('기다리는 환자가 없어요',I(225),J(352),12,C.ink,'center',100,'#fff');
   S.rooms.forEach((r,ri)=>{
     const rt=rtop(ri),cy=J(rt+53);
@@ -199,8 +205,10 @@ function draw(){
       const c=cell(ri,ci),tx=c.x+c.w/2,ty=J(rt+84),tw=c.w-2;
       if(ci>=r.n){txt(ci===r.n?'체어 '+fmt(cost.addch(ri)):'체어',tx,J(rt+30),11,'#fff','center',c.w-4,OL);continue}
       const ch=r.ch[ci];
-      if(ch.p){const bk=blocked(ri,ch),sn=ch.s===6?curSub(ch).n:STEPS[ch.s].n,nm=bk==='all'?'직원 없음 · 멈춤':bk?RSN[bk]+' 없음 · '+sn+' 멈춤':ch.hold?RSN[ch.hold]+' 다른 체어 진료 중':ch.s===6?TR[curSub(ch).t].n+' · '+sn:sn;txt(nm,tx,ty,11,bk?C.red:ch.hold?'#b06a00':C.ink,'center',tw-2,'#fff');}
-      else txt(roomStaff(ri).length?'빈 체어 · 성능 '+cl(ch):'직원 없음',tx,ty,11,roomStaff(ri).length?C.teal:C.red,'center',tw-2,'#fff');
+      // 20.0.x(원장님 지시): 체어 아래엔 진행상황 대신 체어 레벨만. 멈춤·직원 없음은 빨간 글자색으로만 알려요
+      {const bad=!roomStaff(ri).length||ch.p&&blocked(ri,ch);const s='Lv '+cl(ch);txt(s,tx+3,ty,11,bad?C.red:C.teal,'center',tw-8,'#fff');
+       const bw=((ctx.measureText(s)||{}).width||0)/K,bg=V2('chair_gen/ui/badge'+ch.g);// 세대 배지(바꿀 수 있으면 반짝)
+       if(bg&&(!genOK(ch)||Math.floor(Date.now()/300)%2))ctx.drawImage(bg,(tx+3-bw/2-6)*K,(ty-2)*K,4*K,4*K)}
     }
   });
 
@@ -222,7 +230,7 @@ function hit(p){
   if(ix<42||ix>=325)return {zone:'head',ri,x:p.x,btn:ix<42&&ly>=30&&ly<68};
   return {zone:'cell',ri,ci:cellAt(p.x)};
 }
-const onDesk=p=>{const ix=(p.x-BX)*2,iy=(p.y-BY)*2;return ix>=44&&ix<122&&iy>=312&&iy<378};
+const onDesk=p=>{const ix=(p.x-BX)*2,iy=(p.y-BY)*2;return ix>=4&&ix<122&&iy>=312&&iy<378};
 
 function lp(e){const rc=cv.getBoundingClientRect();return {x:(e.clientX-rc.left)/rc.width*(cv.width/K),y:(e.clientY-rc.top)/rc.height*(cv.height/K)}}
 function queueAt(p){const ix=(p.x-BX)*2,iy=(p.y-BY)*2;if(iy<300||iy>400||p.y<Y.gauge)return null;const i=seatXs(seats()).findIndex(x=>Math.abs(ix-x)<=13);return i>=0&&S.queue[i]?S.queue[i]:null}

@@ -25,7 +25,7 @@ function tutCheck(){
   else if(t===2&&!sel)tutGo(1,1);
   else if(t===3&&S.served>tutBase){tutFund(cost.cup(S.rooms[0].ch[0]),'첫 체어 업그레이드 비용을 지원해 드려요');tutGo(5)}
   else if(t===4){tutFund(cost.cup(S.rooms[0].ch[0]),'첫 체어 업그레이드 비용을 지원해 드려요');tutGo(5)}
-  else if(t===5&&cl(S.rooms[0].ch[0])>=2){closeSheet();tutGo(6)}
+  else if(t===5&&pt(S.rooms[0].ch[0]).hp>=2){closeSheet();closeModal();tutGo(6)}
   else if(t===6&&tab==='staff')tutGo(7);
 }
 function tutGo(n,quiet){const end=n>TUTN;S.tut=end?0:n;if(end)S.arrT=Math.min(S.arrT||0,3);if(!quiet)sfx(end?'up':'buy');if(end)toast('좋아요! 이제 자유롭게 운영해 보세요');save();tutUI(true)}
@@ -36,8 +36,7 @@ function tutTarget(){
   if(t===1)return S.queue.length?{L:seatRect(0)}:null;
   if(t===2)return {L:freeCell()};
   if(t===3){let L=null;S.rooms.forEach((r,ri)=>r.ch.forEach((ch,ci)=>{if(!L&&ch.p)L=cell(ri,ci)}));return L?{L}:null}
-  if(t===4)return {H:tab==='rooms'?tq('#sbody [data-act="cup:0:0"]'):tq('nav button[data-tab="rooms"]')};
-  if(t===5)return {H:tab==='rooms'?tq('#sbody [data-act="cup:0:0"]'):tq('nav button[data-tab="rooms"]')};
+  if(t===4||t===5)return {H:!$('modal').hidden?tq('#mbox [data-act="cup:0:0:hp"]'):tab==='rooms'?tq('#sbody [data-act="cinfo:0:0"]'):tq('nav button[data-tab="rooms"]')};// 21판: 체어 창 → 핸드피스
   if(t===6)return {H:tq('nav button[data-tab="staff"]')};
   return null;
 }

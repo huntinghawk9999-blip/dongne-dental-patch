@@ -67,5 +67,5 @@ function sfx(k){
   let t=now;for(const [m,d] of SFX[k]){tone(m,t,d,k==='miss'||k==='alert'?'triangle':'square',k==='no'?.12:.09,sfxG);t+=d}
 }
 document.addEventListener('pointerdown',()=>audioStart(),true);
-{const tb=$('treset');if(tb)tb.hidden=!TEST}
+{const tb=$('treset');if(tb)tb.hidden=true}// 20.0.x(원장님 지시): 테스트 초기화는 위 오른쪽 집 그림에 숨김
 $('snd')&&$('snd').addEventListener('click',()=>{setSound(!snd.on);renderSheet()});

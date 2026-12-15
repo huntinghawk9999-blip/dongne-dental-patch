@@ -91,7 +91,7 @@ nav button[aria-pressed=true]{background:var(--gold)}
 .tg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .tl{background:#fff;border:2px solid var(--ink);padding:5px 8px}
 .tl small{display:block;font-size:12px;color:#5f7f7a}.tl b{display:block;font-weight:400;font-size:19px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tl i{display:block;font-style:normal;font-size:11px;color:#7f9893;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl i{display:block;font-style:normal;font-size:11px;color:#7f9893;white-space:normal;line-height:1.25}
 .kv{display:flex;justify-content:space-between;gap:8px;font-size:15px;padding:3px 0}.kv b{font-weight:400;white-space:nowrap}
 .pb{height:10px;background:#dcebe7;border:2px solid var(--ink);margin:2px 0 4px}.pb span{display:block;height:100%;background:var(--teal)}
 .chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}.chip{display:flex;justify-content:space-between;background:var(--mint);border:2px solid var(--ink);padding:3px 8px;font-size:14px}.chip b{font-weight:400}
@@ -127,3 +127,42 @@ nav button:active,.sndb:active{transform:translateY(2px)}
 .xgoal{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:32px;border-bottom:1px dashed #c4b594}.xgoal.done{color:#5f7f7a}
 .xcons{border-top:2px dashed #c4b594;margin-top:6px;padding-top:4px}.xcons.focus{background:#fff3c4}
 .xnews{max-height:110px;overflow-y:auto}.xnews p{font-size:13px;border-bottom:1px dotted #d8cfb8;padding:1px 0}.xnews small{color:#5f7f7a}
+
+/* 20.0.x(원장님 지시): 평판 올리기 버튼을 돈·기록 판(#mbtn)과 분리 */
+#rbtn{all:unset;cursor:pointer;-webkit-tap-highlight-color:transparent;border-style:solid;border-width:12px;border-image:url(../assets/v2/ui/hud/hud_panel.png) 6 fill stretch;image-rendering:pixelated;color:#2c5f58;padding:0 2px 0 24px;position:relative;margin-left:4px}
+#rbtn::before{content:'';position:absolute;left:0;top:50%;width:20px;height:20px;margin-top:-10px;background:url(../assets/v2/ui/hud/ico_star.png) center/contain no-repeat;image-rendering:pixelated}
+#rbtn .sub{color:#2c5f58}/* 20.0.x QA B2: 밝은 바탕 위 글자 대비 */
+#rbtn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* 21판 보석(v2/gem) */
+#gbtn{all:unset;cursor:pointer;-webkit-tap-highlight-color:transparent;border-style:solid;border-width:6px;border-image:url(../assets/v2/ui/hud/hud_panel.png) 6 fill stretch;image-rendering:pixelated;color:#2c5f58;padding:0 3px 0 19px;position:relative;transition:transform .12s}
+#gbtn::before{content:'';position:absolute;left:0;top:50%;width:16px;height:16px;margin-top:-8px;background:url(../assets/v2/gem/gem16.png) center/contain no-repeat;image-rendering:pixelated}
+#gbtn .sub{color:#2c5f58}#gbtn.pop{transform:scale(1.15)}#gbtn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.gico{image-rendering:pixelated;vertical-align:middle;margin-right:2px}
+.gemb,.xbtn.gemx{border-style:solid;border-width:6px;border-image:url(../assets/v2/gem/btn_gold.png) 4 stretch;image-rendering:pixelated;box-shadow:none}.gemb.dim,.xbtn.gemx.dim{opacity:.55}
+.gfly{position:fixed;width:16px;height:16px;image-rendering:pixelated;pointer-events:none;z-index:99}
+.gcal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:4px 0}.gday{text-align:center}.gday img{width:100%;max-width:48px;height:auto;image-rendering:pixelated;display:block;margin:0 auto}.gday small{font-size:11px;white-space:nowrap}.gday.on small{font-weight:bold}
+.gshop>div{display:flex;align-items:center;gap:8px;margin:4px 0}.gshop>div>span{flex:1}.gshop img{image-rendering:pixelated}.gshop .btn{min-height:36px}
+/* 21판 진료력: 보석 판 아래에 작은 판으로 붙여 정보줄 높이를 그대로 둬요 */
+#gs{display:flex;flex-direction:column;gap:1px;align-self:center}
+#gs #gbtn{border-width:3px;line-height:16px}
+#sbtn{all:unset;cursor:pointer;-webkit-tap-highlight-color:transparent;border-style:solid;border-width:3px;border-image:url(../assets/v2/ui/hud/hud_panel.png) 6 fill stretch;image-rendering:pixelated;color:#2c5f58;padding:0 3px 0 0;position:relative;display:flex;align-items:center;gap:2px;line-height:16px}
+#sbtn #scico{width:16px;height:16px;image-rendering:pixelated;flex:none}
+#sbtn .sub{color:#2c5f58}#sbtn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#scfx{position:absolute;left:18px;top:-14px;pointer-events:none;z-index:6}
+.scf{position:absolute;white-space:nowrap;font-size:14px;display:flex;align-items:center;gap:1px;text-shadow:0 1px 0 #061d1b}
+.scf i{width:8px;height:8px;image-rendering:pixelated;background:center/contain no-repeat}
+.scf.up{color:#7dff9a;animation:scUp 1s ease-out forwards}.scf.up i{animation:scUpI .3s steps(1) infinite}
+.scf.dn{color:#ffad4d;animation:scDn 1.4s ease-in forwards}.scf.dn i{animation:scDnI .4s steps(1) infinite}
+@keyframes scUp{from{transform:translateY(0);opacity:1}to{transform:translateY(-22px);opacity:0}}
+@keyframes scDn{from{transform:translateY(0);opacity:1}to{transform:translateY(18px);opacity:0}}
+@keyframes scUpI{0%{background-image:url(../assets/v2/score/up0.png)}50%{background-image:url(../assets/v2/score/up1.png)}}
+@keyframes scDnI{0%{background-image:url(../assets/v2/score/down0.png)}50%{background-image:url(../assets/v2/score/down1.png)}}
+#scst{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);pointer-events:none;z-index:7}
+.scs{position:relative;width:96px;height:96px;animation:scOut 1.5s forwards}
+.scs img{position:absolute;inset:0;width:96px;height:96px;image-rendering:pixelated;visibility:hidden}
+.scs .f0{animation:scV .1s 0s}.scs .f1{animation:scV .1s .1s}.scs .f2{animation:scV .1s .2s}
+.scs .st{visibility:visible;animation:scIn .3s .2s both}
+.scs b{position:absolute;top:100px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:18px;color:#fff;background:rgba(6,29,27,.85);padding:2px 8px;border-radius:4px}
+@keyframes scV{0%,100%{visibility:visible}}
+@keyframes scIn{from{transform:scale(1.8);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes scOut{0%,85%{opacity:1}100%{opacity:0;visibility:hidden}}

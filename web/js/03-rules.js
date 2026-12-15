@@ -58,7 +58,7 @@ function next(ri,ci){
   // 18판(원장님 지시): 수납 과정은 생략해요. 정리까지 끝나면 바로 진료비·평판이 들어오고 환자는 걸어서 나가요(체어는 바로 비어요)
   if(c.s>=8){
     if(c.p.cx)consDo(c.p,polPick(c.p,c.p.cx.ks));// 18판: 안 고른 상담 대기 카드는 방침대로 마감
-    const p=c.p,fee=Math.round(trsOf(p).reduce((m,t)=>m+TR[t].fee*dlFee(p,t)*(t==='ortho'&&nmIn(ri,'n3')?1.15:1),0)*repFee()*PT[p.type].mult*sales(ri)*(1+(p.addX||0))*badFee());
+    const p=c.p,fee=Math.round(trsOf(p).reduce((m,t)=>m+TR[t].fee*dlFee(p,t)*(t==='ortho'&&nmIn(ri,'n3')?1.15:1),0)*repFee()*PT[p.type].mult*sales(ri)*(1+(p.addX||0))*badFee()*seatX(c));
     paid({fee,st:0},ri,ci);exDone(p,fee);
     if(typeof WO!=='undefined'&&typeof performance!=='undefined')WO.push({p:{look:p.look,age:p.age},ri,ci,t:performance.now()});
     c.p=null;c.s=0;c.wait=0;c.who=null;c.carry=0;
@@ -79,7 +79,7 @@ const consAcc=(p,k,e,cp)=>{const c=CONS.card[k],cap=CONS.bud[p.bud==null?1:p.bud
   return Math.max(.02,Math.min(.95,a*(cp?1+.08*(sv(cp,'sk')-3)+.04*(cp.lv-1):1)*(1+.01*(rlv()-1))))};
 // 코디네이터 추천: 예산 안에서 가장 비싼 카드(없으면 기본 진료만), 설명 카드 없이 기본 수락률
 const consPick=(p,ks)=>ks.filter(k=>CONS.card[k].x<=CONS.bud[p.bud==null?1:p.bud].cap).sort((a,b)=>CONS.card[b].x-CONS.card[a].x)[0]||null;
-function consStart(ri,ci){const p=S.rooms[ri].ch[ci].p;if(!consOn()||tutOn()||p.type==='emg'||Math.random()>=CONS.p)return false;
+function consStart(ri,ci){const p=S.rooms[ri].ch[ci].p;if(!consOn()||tutOn()||p.type==='emg'||Math.random()>=Math.min(1,CONS.p*camX(S.rooms[ri].ch[ci])))return false;
   if(p.bud==null)Object.assign(p,mkWant());// 예전 저장
   const ks=consKs(p).sort(()=>Math.random()-.5).slice(0,2);if(!ks.length)return false;
   p.cx={ks,due:Date.now()+CONS.sec*1000};
@@ -113,9 +113,9 @@ const consOff=()=>{const cp=consP(),p={bud:1,trs:[],age:'mid'},k=consOn()&&consP
 // 15판: 자물쇠 환자 돌려보내기. 나쁜 소문 +0.5(기다리다 떠나면 +1)
 function sendAway(id){const q=S.queue.find(x=>x.id===id);if(!q)return;S.queue=S.queue.filter(x=>x!==q);S.missed++;if(!(nmIn(0,'n8')&&Math.random()<.2))S.bad=Math.min(BAD.max,(S.bad||0)+BAD.send);leftAdd(q);sfx('miss');toast('다른 치과로 안내했어요. 나쁜 소문이 조금 퍼져요');save()}
 // 19판 진료 경험: 치료 단계를 끝낸 담당자 스킬 경험치 +1(질환 레벨이 스킬보다 높으면 +2). 필요 경험치 8×레벨, 경험으로는 Lv5까지
-function skXp(c){const x=curSub(c),s=S.staff.find(o=>o.id===c.who);if(!x||!s||!SKL.on)return;const sl=skL(s,x.t);if(!sl||sl>=SKL.xpCap)return;
+function skXp(c){const x=curSub(c),s=S.staff.find(o=>o.id===c.who);if(!x||!s||!SKL.on)return;const sl=skL(s,x.t);if(!sl||sl>=xpCapNow())return;
   s.tx=s.tx||{};s.tx[x.t]=(s.tx[x.t]||0)+(dlOf(c.p,x.t)>sl?SKL.xpHard:1)*skXpX(s);if(s.tx[x.t]>=SKL.xpNeed*sl){s.tx[x.t]=0;s.tk[x.t]=sl+1;toast(s.name+' '+TR[x.t].n+' 스킬 Lv'+(sl+1)+'로 올랐어요')}}
 // 못 받아 떠난 환자 기록: 하루 정산 요약과 학회·교육(가장 부족한 스킬) 고르는 데 써요
 function leftAdd(q){(S.left=S.left||[]).push(trsOf(q).map(t=>t+':'+dlOf(q,t)).join(','));if(S.left.length>50)S.left.shift();S.leftDay=(S.leftDay||0)+1}
 // 20판: 손재주 경험치 배수 1+0.15×(손재주-3)
-const skXpX=s=>Math.max(.4,1+STATX.skXp*(sv(s,'sk')-3))*(s.role==='doc'&&nmIn(s.room,'n1')&&s.nm!=='n1'?1.2:1)*((s.role==='hyg'||s.role==='aide')&&nmIn(s.room,'n7')&&s.nm!=='n7'?1.3:1)*(1+EX2.st.edu*stLv('edu'));// 20판 원장 공부 '교육 체계'
+const skXpX=s=>Math.max(.4,1+STATX.skXp*(sv(s,'sk')-3))*(s.role==='doc'&&nmIn(s.room,'n1')&&s.nm!=='n1'?1.2:1)*((s.role==='hyg'||s.role==='aide')&&nmIn(s.room,'n7')&&s.nm!=='n7'?1.3:1)*(1+stV('edu'));// 20판 원장 공부 '교육 체계'

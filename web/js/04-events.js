@@ -51,7 +51,7 @@ const avgDay=()=>{const L=(S.dayLog||[]).filter(r=>r.n>0);if(!L.length)return 50
 const jobCost=k=>Math.round(Math.max(JOB[k].min,JOB[k].k*avgDay()/DAYK)/10000)*10000;
 // 공고가 있으면 정해진 간격마다 지원자 1명(자리 비운 동안 밀린 만큼 한 번에)
 function jobTick(){const j=S.job;if(!j)return;let n=0;
-  while(S.job&&Date.now()>=j.next&&S.apps.length<JOB.max){{const fr=nmFree().filter(id=>j.role==='any'||NAMED[id].role===j.role);S.apps.push(j.k==='head'&&(S.rooms[NAMEDX.room]||{}).open&&fr.length&&Math.random()<NAMEDX.head+EX2.st.nm*stLv('hire')?nmApp(pick(fr)):newApp(Math.min(5,stTier()+JOB[j.k].up),j.role))}n++;j.left--;j.next+=JOB.gap;if(j.left<=0)S.job=null}
+  while(S.job&&Date.now()>=j.next&&S.apps.length<JOB.max){{const fr=nmFree().filter(id=>j.role==='any'||NAMED[id].role===j.role);S.apps.push(gemAceApp(j,j.k==='head'&&(S.rooms[NAMEDX.room]||{}).open&&fr.length&&Math.random()<NAMEDX.head+stV('nm')?nmApp(pick(fr)):newApp(Math.min(5,stTier()+JOB[j.k].up),j.role)))}n++;j.left--;j.next+=JOB.gap;if(j.left<=0)S.job=null}
   if(S.job&&S.apps.length>=JOB.max&&Date.now()>=j.next){S.job=null;toast('지원자 자리가 꽉 차서 공고를 마감했어요')}
   if(n){S.appSeen=false;toast(n>1?'지원자 '+n+'명이 왔어요':'지원자 1명이 왔어요. 직원 메뉴에서 볼 수 있어요')}
   if(!S.job&&j.left<=0&&n)toast(JOB[j.k].n+ju(JOB[j.k].n,'이','가')+' 마감됐어요')}
@@ -111,7 +111,7 @@ function tick(dt){
   if(typeof trainTick==='function')trainTick();if(typeof e2Tick==='function')e2Tick(dt);
   if(S.resetNote&&!S.intro)S.resetNote=false;
   // 19판(테스터): 평판이 저절로 오르는 줄 알아서, 처음 살 수 있게 되면 한 번 알려 줘요
-  if(!S.repHint&&!S.intro&&!tutOn()&&repCost()>0&&S.money>=repCost()){S.repHint=1;toast('평판은 저절로 오르지 않아요. 위쪽 돈·평판 칸을 눌러 올려요')}
+  if(!S.repHint&&!S.intro&&!tutOn()&&repCost()>0&&S.money>=repCost()){S.repHint=1;toast('평판은 저절로 오르지 않아요. 위쪽 평판 버튼을 눌러 올려요')}
   hygFix();roomAuto();
   if(!S.unl)S.unl=Object.keys(TR).filter(unl);
   for(const t in TR)if(!S.unl.includes(t)&&unl(t)){S.unl.push(t);sfx('up');toast(TR[t].n+' 진료가 열렸어요');save()}
@@ -120,10 +120,10 @@ function tick(dt){
   if((S.owed||0)>0&&S.money>0){const x=Math.min(S.owed,S.money);S.owed-=x;S.money-=x;if(!S.owed)toast('밀린 월급을 다 갚았어요')}
   else if((S.dues||0)>0&&S.money>0){const x=Math.min(S.dues,S.money);S.dues-=x;S.money-=x;if(!S.dues)toast('밀린 임대료·세금을 다 냈어요')}
   if(S.queue.length)fixQueue();
-  if(S.bad>0){S.badT=(S.badT||0)+dt*(1+EX2.st.bad*stLv('care'));while(S.badT>=BAD.sec&&S.bad>0){S.bad=Math.max(0,S.bad-1);S.badT-=BAD.sec}}else S.badT=0;
+  if(S.bad>0){S.badT=(S.badT||0)+dt*(1+stV('bad'));while(S.badT>=BAD.sec&&S.bad>0){S.bad=Math.max(0,S.bad-1);S.badT-=BAD.sec}}else S.badT=0;
   if(S.promo&&!S.promo.told&&Date.now()>=S.promo.until){S.promo.told=1;if(PROMO[S.promo.k])toast(PROMO[S.promo.k].n+ju(PROMO[S.promo.k].n,'이','가')+' 끝났어요')}
   if(tutOn())tutSpawn();else{S.arrT-=dt;if(S.arrT<=0){spawn();S.arrT=arrival()*(.7+Math.random()*.6)}}
-  if(!tutOn()){const cm=calm();for(const q of S.queue){q.pat-=dt*cm/(q.hard?1+EX2.st.wait*stLv('care'):1)}}
+  if(!tutOn()){const cm=calm();for(const q of S.queue){q.pat-=dt*cm/(q.hard?1+stV('wait'):1)}}
   const gone=S.queue.filter(q=>q.pat<=0);
   if(gone.length){S.queue=S.queue.filter(q=>q.pat>0);const hd=gone.filter(q=>q.hard);gone.forEach(q=>{S.missed++;if(!q.hard)S.stars=Math.max(0,S.stars-1);else{if(!(nmIn(0,'n8')&&Math.random()<.2))S.bad=Math.min(BAD.max,(S.bad||0)+BAD.leave);leftAdd(q)}});sfx('miss');toast(hd.length===gone.length?'받을 수 없는 질환이라 다른 치과로 갔어요. 나쁜 소문이 퍼져요':'기다리다 지친 환자가 돌아갔어요')}
   const usedAll=new Set();
@@ -273,7 +273,7 @@ function settle(ms){
   if(res){S.bad=res.bad;S.badT=0}
   if(!res||!res.pat)return;
   const p=S.pending||{money:0,pat:0,miss:0,away:0,capped:false};
-  p.money+=res.money;p.pat+=res.pat;p.miss+=res.miss;p.lock=(p.lock||0)+res.lock;p.badLoss=(p.badLoss||0)+res.badLoss;p.bad=res.bad;p.away+=ms;p.capped=p.capped||ms>capMs;
+  p.money+=res.money;p.pat+=res.pat;p.miss+=res.miss;p.lock=(p.lock||0)+res.lock;p.badLoss=(p.badLoss||0)+res.badLoss;p.bad=res.bad;p.away+=ms;if(typeof clinicScore==='function'){if(p.sc0==null)p.sc0=S.scoreSeen;p.sc1=clinicScore()}p.capped=p.capped||ms>capMs;
   // 18판: #extra가 보이면 창 대신 방치 정산 카드로(게임은 안 멈춰요)
   if(exOn()){offCard(p);S.pending=null}else{S.pending=p;showSettle()}
 }

@@ -12,9 +12,9 @@
 </head>
 <body>
 <div id="app">
-  <div id="stage"><canvas id="cv" aria-label="치과 화면: 위 3·2·1진료실, 아래 대기실, 맨 아래 하루 게이지"></canvas><div id="toast" role="status"></div></div>
+  <div id="stage"><canvas id="cv" aria-label="치과 화면: 위 3·2·1진료실, 아래 대기실, 맨 아래 하루 게이지"></canvas><div id="toast" role="status"></div><div id="scst" aria-hidden="true"></div></div>
   <header id="top">
-    <button id="mbtn" data-act="stats" aria-label="게임 기록 보기"><div id="money">0원</div><div class="sub" id="stars">평판 0</div><div class="sub" id="bad" style="color:#ff9b90" hidden></div></button>
+    <button id="mbtn" data-act="stats" aria-label="게임 기록 보기"><div id="money">0원</div><div class="sub" id="bad" style="color:#ff9b90" hidden></div></button><button id="rbtn" data-act="repbuy" aria-label="평판 올리기"><div class="sub" id="stars">평판 0</div></button><div id="gs"><button id="gbtn" data-act="gem" aria-label="보석"><span class="sub" id="gem">0</span></button><button id="sbtn" data-act="score" aria-label="진료력 보기"><img id="scico" src="assets/v2/score/shield.png" width="16" height="16" alt=""><span class="sub" id="score">0</span><span id="scfx" aria-hidden="true"></span></button></div>
     <button id="snd" class="sndb" aria-pressed="true">소리 켬</button><button id="spd" class="sndb sp" data-act="spd" aria-pressed="false">×1</button><button id="treset" class="sndb tb" data-act="reset" hidden><img class="ico" src="assets/v2/ui/hud/ico_reset.png" alt=""><span>처음부터<small>테스트</small></span></button><div class="r"><div class="sub" id="day">1일차</div><div class="sub" id="cap">방치 상한 2시간</div></div>
   </header>
   <section id="extra" aria-label="부가 콘텐츠"></section>
@@ -43,6 +43,8 @@
 <script src="js/11-sheet.js"></script>
 <script src="js/14-extra.js"></script>
 <script src="js/15-xray.js"></script>
+<script src="js/16-gem.js"></script>
+<script src="js/17-score.js"></script>
 <script src="js/12-main.js"></script>
 <script src="js/13-app.js"></script>
 </body>

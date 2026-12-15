@@ -1,5 +1,5 @@
 // 앱(APK) 전용: 켤 때 자동 패치, 뒤로가기. 웹에서는 아무것도 안 해요
-const VER='20.0.0';// 게임 묶음 번호. app/release.js가 패치를 낼 때 올려요
+const VER='21.0.0';// 게임 묶음 번호. app/release.js가 패치를 낼 때 올려요
 const PATCH='https://raw.githubusercontent.com/huntinghawk9999-blip/dongne-dental-patch/main/version.json';
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 // 패치 창을 닫을 때 방치 정산 창이 가려져 있었으면 다시 띄워요(#1처럼 멈추지 않게)

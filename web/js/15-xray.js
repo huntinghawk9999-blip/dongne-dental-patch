@@ -24,8 +24,9 @@ function xrCard(){
   if(!xrOpen())return `<div class="xcard" style="opacity:.6"><h4>${ico}방사선실</h4><p class="muted">진료실 2가 열리면 열려요</p></div>`;
   const x=xrSync(),full=x.film>=XRAY.max;
   const sub=full?'가득 참':'다음 필름까지 '+xrNextMin(x)+'분';
-  const adBtn=full?'':(adLeft()>0?xb('xr:ad','▶ 광고 보고 필름 +1'):xb('xr:ad','광고 소진 · '+adWait()+' 뒤 갱신','xoff-ad',1));
-  return `<div class="xcard"><h4>${ico}방사선실 <small>필름 ${x.film}/${XRAY.max} · ${sub}</small></h4><div class="xrow">${xb('xr:play','판독하기','gold',x.film<=0)}${adBtn}</div></div>`;
+  const adBtn=full?'':(adLeft()>0?xb('xr:ad',`${S.noAds?'바로 ':'▶ 광고 보고 '}필름 +1`):xb('xr:ad','광고 소진 · '+adWait()+' 뒤 갱신','xoff-ad',1));
+  const gb=full?'':xb('gemfilm','필름 +1 '+gemP(GEM.film)+' '+gemD().film+'/'+GEM.filmDay,'gemx'+((S.gem||0)<GEM.film?' dim':''),gemD().film>=GEM.filmDay);
+  return `<div class="xcard"><h4>${ico}방사선실 <small>필름 ${x.film}/${XRAY.max} · ${sub}</small></h4><div class="xrow">${xb('xr:play','판독하기','gold',x.film<=0)}${adBtn}${gb}</div></div>`;
 }
 function xrClick(sub){
   if(sub==='play')xrStart();
@@ -225,16 +226,17 @@ function xrFinish(stage){
   st.xp=Math.round(XRAY.xp[stage]*mul*10)/10;
   st.pay=Math.max(XRAY.pay[stage]>0?10000:0,Math.round(avgDay()/DAYK*XRAY.pay[stage]*mul/10000)*10000);// 20판 QA P5: 최소 1만원
   S.money+=st.pay;S.earned=(S.earned||0)+st.pay;
+  if(stage>=1&&gemD().xr<GEM.xrDay){gemD().xr++;gemGive(GEM.xr,'방사선 판독 성공')}
   save();
   if(stage===0)sfx('miss');else sfx('up');
   xrShowResult();
 }
 
 function xrEligibleStaff(){
-  return S.staff.filter(s=>!s.temp&&s.tk&&Object.keys(s.tk).some(t=>TR[t]&&skL(s,t)>0&&skL(s,t)<SKL.xpCap));
+  return S.staff.filter(s=>!s.temp&&s.tk&&Object.keys(s.tk).some(t=>TR[t]&&skL(s,t)>0&&skL(s,t)<xpCapNow()));
 }
 function xrEligibleTrs(s){
-  return Object.keys(s.tk||{}).filter(t=>TR[t]&&skL(s,t)>0&&skL(s,t)<SKL.xpCap).sort((a,b)=>TR[a].tier-TR[b].tier);
+  return Object.keys(s.tk||{}).filter(t=>TR[t]&&skL(s,t)>0&&skL(s,t)<xpCapNow()).sort((a,b)=>TR[a].tier-TR[b].tier);
 }
 
 function xrShowResult(){
@@ -245,7 +247,7 @@ function xrShowResult(){
   let body=`<h2>방사선실 · ${titles[st.stage]}</h2>
   <p>보상: <b>${fmt(st.pay)}</b> (지급됨) · 진료 경험치 <b>+${st.xp}</b>${hasN6?' <small class="muted">(은솔 ×1.2 적용)</small>':''}</p>`;
   if(!ss.length){
-    body+=`<p class="muted">경험치를 받을 수 있는 직원이 없어요(모두 경험 상한 Lv${SKL.xpCap}).</p><div class="row">${B('xrdone','닫기')}</div>`;
+    body+=`<p class="muted">경험치를 받을 수 있는 직원이 없어요(모두 경험 상한 Lv${xpCapNow()}).</p><div class="row">${B('xrdone','닫기')}</div>`;
   }else if(!st.sid){
     body+=`<p class="muted">경험치를 줄 직원을 고르세요.</p><div class="plist">`+
       ss.map(s=>B('xrstaff:'+s.id,`<span class="tag ${s.role}">${ROLE[s.role].n}</span> ${s.name}`,'Lv '+s.lv,false,'ghost')).join('')+
@@ -267,15 +269,15 @@ function xrGiveXp(sid,t){
   const s=S.staff.find(x=>x.id===sid);
   if(!s||!TR[t])return;
   const sl0=skL(s,t);
-  if(sl0>0&&sl0<SKL.xpCap){
+  if(sl0>0&&sl0<xpCapNow()){
     s.tx=s.tx||{};
     s.tx[t]=(s.tx[t]||0)+st.xp;
-    while(skL(s,t)<SKL.xpCap&&s.tx[t]>=SKL.xpNeed*skL(s,t)){
+    while(skL(s,t)<xpCapNow()&&s.tx[t]>=SKL.xpNeed*skL(s,t)){
       s.tx[t]-=SKL.xpNeed*skL(s,t);
       s.tk[t]=skL(s,t)+1;
       toast(s.name+' '+TR[t].n+' 스킬 Lv'+s.tk[t]+'로 올랐어요');
     }
-    if(skL(s,t)>=SKL.xpCap)s.tx[t]=0;
+    if(skL(s,t)>=xpCapNow())s.tx[t]=0;
     else toast(s.name+' '+TR[t].n+' 경험치 +'+st.xp);
   }
   xrSt=null;closeModal();save();exRender(1);
