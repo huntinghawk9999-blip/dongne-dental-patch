@@ -126,7 +126,7 @@ function tick(dt){
   if(S.bad>0){S.badT=(S.badT||0)+dt*(1+stV('bad'));while(S.badT>=BAD.sec&&S.bad>0){S.bad=Math.max(0,S.bad-1);S.badT-=BAD.sec}}else S.badT=0;
   if(S.promo&&!S.promo.told&&Date.now()>=S.promo.until){S.promo.told=1;if(PROMO[S.promo.k])toast(PROMO[S.promo.k].n+ju(PROMO[S.promo.k].n,'이','가')+' 끝났어요')}
   {S.arrT-=dt;if(S.arrT<=0){spawn();S.arrT=arrival()*(.7+Math.random()*.6)}}
-  if(!tutOn()){const cm=calm();for(const q of S.queue){if(emgHold(q))continue;q.pat-=dt*cm/(q.hard?1+stV('wait'):1)}}
+  if(!tutOn()){const cm=calm()*(early()&&chairsOpen()<2?OB.slow:1);/* 23.1.0: 첫 3일 체어 1대면 인내심이 천천히 줄어요 */for(const q of S.queue){if(emgHold(q))continue;q.pat-=dt*cm/(q.hard?1+stV('wait'):1)}}
   const gone=S.queue.filter(q=>q.pat<=0);
   if(gone.length){S.queue=S.queue.filter(q=>q.pat>0);const hd=gone.filter(q=>q.hard);gone.forEach(q=>{S.missed++;if(!q.hard)S.stars=Math.max(0,S.stars-1);else{if(!(nmIn(0,'n8')&&Math.random()<.2))S.bad=Math.min(BAD.max,(S.bad||0)+BAD.leave);leftAdd(q)}});sfx('miss');toast(hd.length===gone.length?'받을 수 없는 질환이라 다른 치과로 갔어요. 나쁜 소문이 퍼져요':'기다리다 지친 환자가 돌아갔어요')}
   const usedAll=new Set(),PA=planAll();let freeC=teamCap()-busyN();// 23.0.0: 팀이 더 맡을 수 있는 체어 수만큼만 환자를 앉혀요
@@ -161,8 +161,10 @@ function tick(dt){
 }
 // 23.0.0(원장님 결정 R2·R4): 12판 간호조무사 위생사 업무 적발(aideRoll·aideCatch·aideShow)은 당분간 삭제
 // ---------- 부원장 ----------
+// 23.1판 QA: 부원장(평판 Lv 10) 설명은 평판 Lv 8부터 보여요(그 전엔 영입한 부원장이 있을 때만)
+const viceSeen=()=>rlv()>=VICE.show||vicesA().length>0;
 function viceHTML(){
-  const vs=vicesA(),can=rlv()>=VICE.rl;
+  const vs=vicesA(),can=rlv()>=VICE.rl;if(!viceSeen())return '';
   const list=vs.map(v=>`<div class="staff"><div><span class="tag doc">부원장</span> <span class="nm">${v.name}</span> <span class="muted">Lv ${v.lv} · 자동 운영 +${viceH(v)}시간${vsulk(v)?' · 갈등으로 효과 -'+Math.round(vsulk(v)*100)+'%':''}</span>${pips(v)}</div><div></div><div class="row" style="grid-column:1/-1">${B('out:'+v.id,'내보내기','해고·권고사직',tutOn(),'ghost')}${B('vlv:'+v.id,'부원장 레벨업',v.lv>=VICE.max?'최고 레벨':'자동 운영 +2시간 · '+fmt(viceCost(v)),v.lv>=VICE.max||S.money<viceCost(v),'',0)}</div></div>`).join('');
   const sum=vs.length?`<p class="muted">지금 자리를 비우면 ${offTxt()}까지 병원이 자동으로 돌아가요(최대 12시간). 진료 속도 +${Math.round((viceSpd()-1)*100)}%, 직원 사내 정치 확률 ×${polGuard().toFixed(2)}.</p>`:'';
   let hire='';

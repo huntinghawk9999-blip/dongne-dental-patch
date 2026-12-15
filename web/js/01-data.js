@@ -270,7 +270,7 @@ const trainOn=s=>!!(s.train&&s.train.until>Date.now());
 const staffN=()=>S.staff.filter(s=>!s.temp).length;
 // 부원장: 평판 Lv 10부터 영입. 영입하면 자리 비운 동안 자동 운영 상한이 늘어남(4+2×레벨 시간, 전체 최대 12시간)
 // 부원장: 여러 명(기본 최대 3명). 스탯 4종은 직원과 같음
-const VICE={rl:10,cost:1000000,max:10,num:3,grow:1.5,per:.08};
+const VICE={rl:10,show:8,cost:1000000,max:10,num:3,grow:1.5,per:.08};
 const vicesA=()=>S.vices||[];
 const vsulk=v=>v.sulk&&v.sulk.until>Date.now()?v.sulk.pen:0;
 const viceCost=v=>Math.round(300000*1.6**(v.lv-1));
@@ -322,12 +322,14 @@ const inTeamA=(s,A)=>A.some(x=>x.lead===s||x.hyg.includes(s)||x.aide===s);
 const supportOf=A=>{A=A||teamsA();return S.staff.filter(s=>act1(s)&&s.role!=='desk'&&!inTeamA(s,A))};
 const teamCap=A=>{A=A||teamsA();return (A.length||(roomStaff().length?1:0))*TEAM.chairs};// 동시에 진료할 수 있는 체어 수
 const busyN=()=>S.rooms.reduce((m,r)=>m+(r.open?r.ch.slice(0,r.n).filter(c=>c.p).length:0),0);
-// 직원 창 한 줄: 권장 팀 수(열린 체어 ÷ 팀당 체어), 지원 인력 수, 효율(한 사람 더 둘 때 늘어나는 몫 ÷ 그 사람 월급)
-function teamLine(){const A=teamsA(),sup=supportOf(A).length,C=chairsOpen(),rec=Math.ceil(C/TEAM.chairs);
-  const x=capAll(),r1=x?x.rate:0;let eff=null;const last=S.staff.filter(s=>!s.temp&&s.role!=='desk').slice(-1)[0];
-  if(last&&r1>0&&typeof payOf==='function'){const keep=S.staff;S.staff=keep.filter(s=>s!==last);const y=capAll(),r0=y?y.rate:0;S.staff=keep;teamFix();
-    const inc=(r1-r0)*(x.fee||0)*DAY/1000*BOOST.base,pay=payOf(last)/30;eff=pay>0?inc/pay:null}
-  return `<p class="muted">권장 팀 <b>${rec}</b>개(열린 체어 ${C}개) · 지금 팀 ${A.length}개 + 지원 ${sup}명${eff!=null?' · 효율 <b>'+Math.round(eff*100)+'%</b>':''}${eff!=null&&eff<1?' <span style="color:#888">· 더 뽑아도 월급만 늘어요</span>':''}</p>`+tmGap(A)}
+// 직원 창 한 줄: 권장 팀 수(열린 체어 ÷ 팀당 체어), 지원 인력 수.
+// 23.1판: 예전 효율은 마지막 한 명을 빼면 팀이 통째로 사라져 수입 전부를 그 사람 몫으로 셌어요(1976%·코디 뒤 2484%). 팀원(대장·팀 자리)은 팀 단위라 %를 안 보여요.
+// 마지막에 뽑은 사람이 팀 밖 지원 인력일 때만: 그 사람이 늘린 하루 수입(도착 간격×진료비) ÷ 하루 월급. 100% 미만이면 '더 뽑아도 월급만 늘어요'
+const dayInc=()=>{const x=capAll();if(!x)return 0;const a=arrival(true,true);return a>0?DAY/1000*BOOST.base/a*(x.fee||0):0};
+function teamLine(){const A=teamsA(),SP=supportOf(A),sup=SP.length,C=chairsOpen(),rec=Math.ceil(C/TEAM.chairs);
+  const last=S.staff.filter(s=>!s.temp&&s.role!=='desk').slice(-1)[0];let eff=null;
+  if(last&&SP.includes(last)&&typeof payOf==='function'){const i1=dayInc(),keep=S.staff;let i0=i1;try{S.staff=keep.filter(s=>s!==last);i0=dayInc()}finally{S.staff=keep;teamFix()}const pay=payOf(last)/30;eff=pay>0?(i1-i0)/pay:null}
+  return `<p class="muted">권장 팀 <b>${rec}</b>개(열린 체어 ${C}개) · 지금 팀 ${A.length}개 + 지원 ${sup}명${eff!=null?' · 지원 효율 <b>'+Math.round(eff*100)+'%</b>':''}${eff!=null&&eff<1?' <span style="color:#888">· 더 뽑아도 월급만 늘어요</span>':''}</p>`+tmGap(A)}
 // 23.0.0 QA(디렉터): 팀 빈자리 한 줄. 22판처럼 의사·위생사만 뽑으면 조무사 자리가 빈 걸 모를 수 있어요
 const tmGap=A=>{const h=A.reduce((n,t)=>n+Math.max(0,TEAM.hyg-(t.hyg||[]).length),0),d=TEAM.aide>0?A.filter(t=>!t.aide).length:0,L=[];
   if(h)L.push('위생사 '+h+'자리');if(d)L.push('조무사 '+d+'자리');return L.length?'<p class="muted" style="color:#a05a00">팀에 '+L.join('·')+' 비어 있어요. 뽑으면 팀이 더 빨라져요</p>':''};
@@ -455,7 +457,8 @@ const BAL={room:[30000,1.2],slv:[.5,2.1],w:[40000,1.8],d:[50000,1.5],feeStep:.08
 const feeMult=lv=>(1+BAL.feeStep*(lv-1))*(lv>=25?BAL.feeX:1)*(lv>=50?BAL.feeX:1)*(lv>=100?BAL.feeX:1);
 // 9.2판: 환자 도착 간격을 실제 처리 능력(체어·직원·성능)에 맞춤. 체어 1개일 때는 처리량의 약 75%만 와서 대기실이 잘 안 넘쳐요
 // 11.3판: 평판 레벨 1마다 오는 환자 +1%(Lv 30이면 +29%, 예전 단계당 +3%·최대 +15%)
-const LOAD={base:.75,perChair:.03,desk:.04,rl:.01,max:1.05,min:2.5};
+// 23.1.0: 홍보 전 유입만 처리량×max 안으로(홍보·소문은 그 뒤에 곱해 화면에 쓴 +% 그대로). real=추정 처리량 대비 실제(걷기·수납) 비율
+const LOAD={base:.75,perChair:.03,desk:.04,rl:.01,max:1.05,min:2.5,real:.85};
 // 11판: 진료실 처리량 = 체어 쪽 속도와 사람 쪽 속도(한 사람은 한 체어씩) 중 작은 값. 수납은 막대 밖에서 따로 줄을 서요
 function roomCap(i){const r=S.rooms[i];if(!r.open)return null;const dk=deskP();let cap=0,fee=0,ws0=0,nc=0;const W={doc:0,hyg:0};
   for(let ci=0;ci<r.n;ci++){const ch=r.ch[ci],ts=Object.keys(TR).filter(t=>canChair(i,ci,t)&&skOK(i,t,baseDL(t)));if(!ts.length)continue;
@@ -476,7 +479,7 @@ function capAll(){const A=teamsA(),act=roomStaff(),C=S.rooms.reduce((m,r,i)=>m+(
   if(W)for(const ro in W){if(!W[ro]||!P[ro])continue;rate=Math.min(rate,Math.max(1,P[ro][0])*ws0/W[ro])}
   return {rate,fee:fee/cap}}
 const payCap=()=>Infinity;// 18판: 수납 과정 생략
-function capRate(){const x=capAll();let cap=x?x.rate:0;cap=Math.min(cap,payCap());const m=MULTI.max(tier()),e=1+(m>=2?MULTI.chance:0)+(m>=3?MULTI.chance**2:0);return cap/(1+.6*(e-1))}
+function capRate(){const x=capAll();let cap=x?x.rate:0;cap=Math.min(cap,payCap());const m=MULTI.max(tier()),e=1+(m>=2?MULTI.chance:0)+(m>=3?MULTI.chance**2:0);return cap*LOAD.real/(1+.6*(e-1))}// 23.1.0: 걷기·수납 시간만큼 실제 처리량에 맞춤(LOAD.real)
 const loadF=()=>Math.min(LOAD.max,(LOAD.base+LOAD.perChair*(chairsOpen()-1))*(1+LOAD.desk*(dL()-1))*(1+LOAD.rl*(rlv()-1)));
 // 9.6판 병원 홍보(사용자 요청): 돈을 내고 켜는 시간제 버프. 범위가 넓을수록 환자 유입 +%·기간·비용이 커져요(기본값, 조정 가능)
 // 한 번에 하나만 켜져요. 새로 사면 지금 홍보를 바꿔요. 비용은 최근 하루 평균 수입에 비례(최소값 있음)
@@ -494,7 +497,7 @@ const promoOn=()=>S.promo&&PROMO[S.promo.k]&&Date.now()<S.promo.until?S.promo:nu
 // 11판: 같은 홍보를 다시 누르면 효과는 2번까지만 겹치고(최대 ×2), 그 뒤로는 기간만 늘어요
 const PROMO_STACK=2;const promoN=p=>Math.min(PROMO_STACK,(p&&p.n)||1);
 const promoX=()=>{const p=promoOn();return p?1+PROMO[p.k].x*promoN(p):1};
-const arrival=(noPromo,noBad)=>{const c=capRate();return c>0?Math.max(LOAD.min,1/(c*loadF()*(noPromo?1:promoX()*infX())))/(noBad?1:badArr()):20};
+const arrival=(noPromo,noBad)=>{const c=capRate();return c>0?Math.max(LOAD.min,1/(c*Math.min(LOAD.max,loadF())*(noPromo?1:promoX()*infX())))/(noBad?1:badArr()):20};
 const assignDelay=()=>deskLv()?1.5:4;
 const cost={lv:r=>Math.round(BAL.room[0]*BAL.room[1]**(r.lv-1)),cup:c=>Math.round(PART.c0.hp*PART.grow**(pt(c).hp-1)),w:()=>Math.round(BAL.w[0]*BAL.w[1]**(S.wLv-1)),d:()=>Math.round(BAL.d[0]*BAL.d[1]**(S.dLv-1)),slv:s=>Math.round(ROLE[s.role].hire*BAL.slv[0]*BAL.slv[1]**(s.lv-1)),hire:a=>Math.round((a.nm?NAMEDX.hireX:1)*ROLE[a.role].hire*(1+.35*(a.lv-1))*(a.st?1+.06*(sv(a,'hp')+sv(a,'mt')+sv(a,'sk')+sv(a,'po')-12):1)),addch:i=>CH_COST[i][S.rooms[i].n-1]};
 const addchLv=i=>0;// 20판: 진료실 레벨 삭제, 체어 증설은 평판(CH_RL)만

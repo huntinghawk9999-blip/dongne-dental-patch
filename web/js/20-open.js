@@ -1,6 +1,6 @@
 // 22판 첫 30초 체험 · 기능 하나씩 열기
 // docs/onboarding-pacing-plan.md(원장님 결정 P1~P8): 처음엔 치과·돈만. 글 없는 30초 체험(시계는 돌고, 반짝 치아 13초·응급 18초·평판 26초는 꼭). 나머지 기능은 쓸 수 있게 될 때 "새 기능!" 한 줄(40초 간격, 하나씩)
-const OB={len:30,spk:13,emg:18,rep:26,p2:6,rush:2,gap:40,idle:5};
+const OB={len:30,spk:13,emg:18,rep:26,p2:6,rush:2,gap:40,idle:5,slow:.35};// 23.1.0 slow: 첫 3일 체어 1대일 때 대기 인내심 줄어드는 빠르기
 // 새 기능 한 줄 소개(빈 글 = 소개 없이 조용히 열림)
 const UL={rep:'평판이 오르면 손님이 늘어요',gem:'',goal:'',staff:'코디가 접수를 맡으면 환자가 2배예요',fac:'대기실·데스크를 넓혀요',rooms:'체어를 늘리고 성능을 올려요',
   spd:'광고를 보면 15분 동안 2배로 빨라요',score:'어디가 막혔는지 보여 줘요',goals:'오늘의 진료 목표를 채우면 선물을 받아요',guest:'',cry:'',
@@ -24,7 +24,7 @@ function obTick(dt){const o=S.ob;if(!o)return;const t=o.t=(o.t||0)+dt;
   if(t>=OB.spk&&!o.spk){o.spk=1;const s=ex2(),r=S.rooms[0];let ci=r.ch.slice(0,r.n).findIndex(c=>c.p);s.spk={ri:0,ci:Math.max(0,ci),left:EX2.sp.life};s.sp1=1;if(viewOn())sfx('ding')}
   if(t>=OB.emg&&!o.emg){o.emg=1;obEmg()}
   if(t>=OB.rep&&!o.rep){o.rep=1;if(rlv()<2&&S.money<repCost())S.money=repCost();S.ul.rep=1;S.tips=S.tips||{};S.tips['nf:rep']=1;nfShow('nf:rep')}// 돈이 모자라면 차액 지원
-  if(o.rep&&!o.rush&&rlv()>=2){o.rush=1;for(let i=0;i<OB.rush;i++)if(S.queue.length<seats())spawn()}// 평판 올리면 손님이 몰려와요
+  if(o.rep&&!o.rush&&rlv()>=2){o.rush=1;if(chairsOpen()>=2)for(let i=0;i<OB.rush;i++)if(S.queue.length<seats())spawn()}// 평판 올리면 손님이 몰려와요
   obIdleTick();if(t>=OB.len)obEnd()}
 // 5초 손 놓음: 같은 단계에서 5초 동안 누르지 않으면 직원이 대신 처리하고(반짝 치아 받기·응급·대기 환자 앉히기) 손가락은 다음 할 일로
 function obIn(){if(typeof S!=='undefined'&&S&&S.ob)S.ob.in=S.ob.t||0}
@@ -52,37 +52,53 @@ function obTg(){const o=S.ob;
   return S.queue.length?{L:seatRect(0)}:null}
 // 23판 인트로 → 대표원장 고르기 → 30초 체험(docs/intro-plan.md). 새 게임: 인트로 전체(마지막 6프레임 반복, 탭하면 넘어감).
 // 다음부터: 짧은 인트로(4컷 f54~f63 한 번, 탭하면 건너뜀). 옛 저장: 짧은 인트로 뒤 고르기 한 번. 고르는 동안·인트로 동안은 S.intro로 게임이 멈춰요
-const INTRO={n:64,loop:58,short:54,ms:i=>i<36?80:i<42?83:i===42?600:i<47?83:i===47?166:i<54?100:i<58?83:300,
+const INTRO={n:64,loop:58,short:54,cap:3000,stall:2000,dtMax:100,hint:300,tapGap:300,ms:i=>i<36?80:i<42?83:i===42?600:i<47?83:i===47?166:i<54?100:i<58?83:300,
   // 프레임 k=[기준 프레임,x,y]: 기준(-1=빈 판) 위에 fNN.webp(무손실, 바뀐 칸만 잘라 투명 처리)를 (x,y)에 덮어요. [j]만 있으면 j와 같은 그림(파일 없음). f54부터는 f54 이후만 기준으로 써요(짧은 인트로)
   d:[[-1,0,0],[-1,0,0],[-1,0,0],[-1,0,0],[-1,0,0],[-1,0,0],[5,0,18],[6,0,359],[7,0,258],[8,5,18],[9,16,359],[10,26,359],[7,0,18],[12,46,359],[13,57,359],[14,20,18],[15,77,258],[16,88,359],[17,21,18],[18,108,359],[19,93,258],[20,22,18],[21,139,359],[22,149,359],[17,21,18],[24,170,359],[25,180,359],[26,24,18],[27,93,258],[28,211,359],[29,25,18],[30,232,379],[31,93,258],[32,26,18],[33],[33],[-1,0,0],[-1,0,0],[-1,0,0],[-1,0,0],[-1,0,0],[-1,0,0],[41],[41,15,177],[41],[41,15,177],[41,15,177],[41,15,177],[47,43,173],[47,41,171],[47,40,171],[48],[49],[50],[-1,0,0],[54,0,0],[54,0,0],[54,0,0],[57,115,321],[57,115,323],[58],[59],[58],[59]]};
 const DIRL={m:'드릴 소리보다 웃음소리가 큰 치과를 만들 거예요!',f:'충치엔 단호하게, 환자에겐 다정하게. 그게 제 원칙이에요.'};
-const IN={m:null,full:false,f:0,t:0,last:0,pick:null,el:null,cv:null,im:[],c:[],dr:-1};
-function inStart(){IN.full=!S.dir&&!!S.ob&&!S.served&&!S.introSeen;IN.m='intro';IN.f=IN.full?0:INTRO.short;IN.t=0;IN.last=0;IN.pick=null;IN.dr=-1;S.intro=true;inLoad(IN.f);inDom()}
+const IN={m:null,full:false,f:0,t:0,last:0,pick:null,el:null,cv:null,im:[],c:[],dr:-1,bad:[],ws:0,tt:0,hs:false,hint:null,selAt:0};
+function inStart(){IN.full=!S.dir&&!!S.ob&&!S.served&&!S.introSeen;IN.m='intro';IN.f=IN.full?0:INTRO.short;IN.t=0;IN.last=0;IN.pick=null;IN.dr=-1;IN.bad=[];IN.ws=0;IN.tt=0;IN.hs=false;S.intro=true;inLoad(IN.f);inDom();audioStart();OP.unl=0;opPlay('i')}// 소리: 처음 탭 전이면 조용히 기다렸다가 탭하면 나요
 // 앞 프레임부터 셋씩 차례로 받아요(전부 기다리지 않고, 받은 데까지 재생)
-function inLoad(a){if(typeof Image!=='function')return;let i=a;const nx=()=>{while(i<INTRO.n&&INTRO.d[i].length<3)i++;if(i>=INTRO.n)return;const k=i++,m=new Image();IN.im[k]=m;m.onload=m.onerror=nx;m.src='assets/v2/intro/f'+String(k).padStart(2,'0')+'.webp'};nx();nx();nx()}
+// 못 받으면 한 번 다시(캐시 피해서), 그래도 안 되면 그 프레임은 앞 그림을 그대로 써요(IN.bad)
+function inLoad(a){if(typeof Image!=='function')return;let i=a;
+  const get=(k,r)=>{const m=new Image();IN.im[k]=m;m.onload=nx;m.onerror=()=>{if(IN.im[k]!==m)return;if(!r)return get(k,1);IN.bad[k]=1;nx()};
+    m.src='assets/v2/intro/f'+String(k).padStart(2,'0')+'.webp'+(r?'?r='+Date.now():'')};
+  const nx=()=>{while(i<INTRO.n&&INTRO.d[i].length<3)i++;if(i>=INTRO.n)return;get(i++,0)};nx();nx();nx()}
 // 프레임 k를 다 맞춘 캔버스(기준이 아직이면 null). 같은 그림은 캔버스를 같이 써요
 function inComp(k){if(IN.c[k])return IN.c[k];const [j,x,y]=INTRO.d[k];if(x==null)return IN.c[k]=inComp(j);
+  if(IN.bad[k]){const f=j>=0?inComp(j):k>0?inComp(k-1):null;return f?IN.c[k]=f:null}
   const m=IN.im[k];if(!m||!m.complete||!m.naturalWidth)return null;const b=j<0?null:inComp(j);if(j>=0&&!b)return null;
   const c=document.createElement('canvas');c.width=260;c.height=390;const g=c.getContext&&c.getContext('2d');if(!g)return null;
   g.imageSmoothingEnabled=false;if(b)g.drawImage(b,0,0);g.drawImage(m,x,y);IN.im[k]=null;return IN.c[k]=c}
 const inReady=k=>typeof Image!=='function'||!!inComp(k);
+// 한 판에 흐른 시간은 dtMax까지만 셈(화면 복귀·끊김 뒤 몰아서 넘기지 않음). 짧은 인트로는 cap에서 끝, 다음 그림이 stall 넘게 안 오면 건너뜀
 function inTick(now){if(!IN.m)return;if(!S.intro)return inClose();if(IN.m!=='intro')return;
-  if(!inReady(IN.f)||!IN.last){IN.last=now;return}if(IN.dr!==IN.f)inDraw();IN.t+=now-IN.last;IN.last=now;
+  const dt=IN.last?Math.min(Math.max(now-IN.last,0),INTRO.dtMax):0;IN.last=now;if(!dt)return;
+  if(!IN.full&&(IN.tt+=dt)>=INTRO.cap)return inEnd();
+  if(!inReady(IN.f))return inStall(dt,IN.f);if(IN.dr!==IN.f)inDraw();IN.t+=dt;
   while(IN.t>=INTRO.ms(IN.f)){let n=IN.f+1;if(n>=INTRO.n){if(!IN.full)return inEnd();n=INTRO.loop}
-    if(!inReady(n)){IN.t=INTRO.ms(IN.f);break}IN.t-=INTRO.ms(IN.f);IN.f=n;inDraw()}}
+    if(!inReady(n)){IN.t=INTRO.ms(IN.f);return inStall(dt,n)}IN.t-=INTRO.ms(IN.f);IN.f=n;inDraw()}
+  IN.ws=0;inHint()}
+// 기다리는 중: 안내 글을 띄우고, 오래 걸리면 다음에 준비된 프레임으로(없으면 인트로 끝)
+function inStall(dt,n){IN.ws+=dt;inHint();if(IN.ws<=INTRO.stall)return;IN.ws=0;
+  for(let k=n+1;k<INTRO.n;k++)if(inReady(k)){IN.f=k;IN.t=0;inDraw();return inHint()}
+  inEnd()}
+function inHint(){const h=IN.dr<0||IN.ws>INTRO.hint;if(h===IN.hs)return;IN.hs=h;if(IN.hint)IN.hint.hidden=!h}
 function inDraw(){IN.dr=IN.f;const c=IN.cv,m=IN.c[IN.f];if(!c||!c.getContext||!m)return;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(m,0,0)}
-function inTap(){if(IN.m==='intro')inEnd()}
-function inEnd(){if(!S.dir){IN.m='sel';inDom()}else inClose()}
-function inClose(){IN.m=null;if(IN.el&&IN.el.remove)IN.el.remove();IN.el=IN.cv=null;IN.im=[];IN.c=[];S.intro=false;save()}
+function inTap(){if(IN.m!=='intro')return;if(OP.unl){OP.unl=0;return}opFade(.4);inEnd()}// 자동 재생이 막힌 웹: 첫 탭은 소리만 열고, 두 번째 탭부터 건너뜀// 건너뛰면 인트로 곡은 0.4초에 줄여요
+function inEnd(){if(!S.dir){IN.m='sel';IN.selAt=Date.now();inDom();opPlay('l')}else inClose()}
+function inClose(){opStop(.8);IN.m=null;if(IN.el&&IN.el.remove)IN.el.remove();IN.el=IN.cv=null;IN.im=[];IN.c=[];IN.bad=[];IN.hint=null;S.intro=false;save()}
 function dirPick(k){if(IN.m!=='sel'||!DIRL[k])return;IN.pick=k;const e=IN.el;if(!e||!e.querySelectorAll)return;
   e.querySelectorAll('.dc').forEach(b=>{b.classList.toggle('on',b.dataset.d===k);b.setAttribute('aria-pressed',b.dataset.d===k)});e.querySelector('.dgo').disabled=false}
 function dirGo(){if(IN.m!=='sel'||!IN.pick)return;S.dir=IN.pick;S.introSeen=1;if(S.ob&&!S.served){S.ob.t=0;S.start=Date.now()}inClose()}// 30초 체험·하루 시계는 이 단추부터
-// 그림은 1배 원판을 기기 픽셀 정수 배율로만 키워요(줄이지 않음)
-function inFit(){const c=IN.cv;if(!c||!c.style)return;const d=devicePixelRatio||1,s=Math.max(1,Math.floor(Math.min((innerWidth||260)*d/260,(innerHeight||390)*d/390)));c.style.width=260*s/d+'px';c.style.height=390*s/d+'px'}
+// 그림은 기기 픽셀 정수 배율(2배 이상 들어가면)로 키워요. 정수로 2배가 안 되는 큰 화면(PC 1366x768 등)은 화면 높이 80%까지 소수 배율(pixelated). 1배보다 줄이진 않아요
+function inFit(){const c=IN.cv;if(!c||!c.style)return;const d=devicePixelRatio||1,W=innerWidth||260,H=innerHeight||390,fit=Math.min(W*d/260,H*d/390);
+  const s=Math.floor(fit)>=2?Math.floor(fit):Math.max(1,Math.min(fit,H*.8*d/390));c.style.width=260*s/d+'px';c.style.height=390*s/d+'px'}
 function inDom(){const b=document.body;if(!b||!b.appendChild)return;let e=IN.el;
   if(!e){e=IN.el=document.createElement('div');e.id='intro';b.appendChild(e);e.addEventListener('click',inClick)}
-  if(IN.m==='intro'){e.className='in';e.setAttribute('aria-label','인트로. 누르면 넘어가요');e.innerHTML='<canvas width="260" height="390"></canvas>';IN.cv=e.firstChild;inFit();return}
-  e.className='sel';e.setAttribute('aria-label','대표원장 고르기');IN.cv=null;
+  if(IN.m==='intro'){e.className='in';e.setAttribute('aria-label','인트로. 누르면 넘어가요');e.innerHTML='<canvas width="260" height="390"></canvas><p class="ih">누르면 넘어가요</p>';IN.cv=e.firstChild;IN.hint=e.lastChild||null;IN.hs=null;inHint();inFit();return}
+  e.className='sel';e.setAttribute('aria-label','대표원장 고르기');IN.cv=IN.hint=null;
   e.innerHTML=`<p class="dh">대표원장을 골라 주세요</p><div class="dp">${['m','f'].map(k=>`<button class="dc" data-d="${k}" aria-pressed="false"><img src="assets/v2/illust/director_${k}.webp" width="400" height="600" alt="${k==='m'?'남자':'여자'} 대표원장"><span>${DIRL[k]}</span></button>`).join('')}</div><button class="btn dgo" disabled>이 원장으로 시작</button>`}
-function inClick(ev){if(IN.m==='intro')return inTap();const t=ev.target,c=t.closest&&t.closest('[data-d]');if(c)dirPick(c.dataset.d);else if(t.closest&&t.closest('.dgo'))dirGo()}
+// 고르기 화면이 뜬 뒤 tapGap 동안은 탭을 무시해요(건너뛰던 연타가 카드에 떨어지지 않게)
+function inClick(ev){if(IN.m==='intro')return inTap();if(Date.now()-IN.selAt<INTRO.tapGap)return;const t=ev.target,c=t.closest&&t.closest('[data-d]');if(c)dirPick(c.dataset.d);else if(t.closest&&t.closest('.dgo'))dirGo()}
 if(typeof addEventListener==='function')addEventListener('resize',inFit);

@@ -41,6 +41,7 @@ const TRACKS=[canonT(),gymT(),bachT(),eliseT(),brahmsT()].map(x=>{const by=[];x.
 mus.tr=0;mus.pos=0;
 function schedule(){
   if(!ac||ac.state!=='running')return;
+  if(typeof S!=='undefined'&&S&&S.intro||ac.currentTime<OP.hold){mus.next=0;return}// 23판: 인트로·원장 고르기 동안엔 오프닝 음악만(겹치지 않게)
   if(mus.next<ac.currentTime)mus.next=ac.currentTime+.05;
   while(mus.next<ac.currentTime+.5){
     const T=TRACKS[mus.tr%TRACKS.length],hu=T.u/2;
@@ -55,9 +56,26 @@ function audioStart(){
     master=ac.createGain();master.gain.value=.6;master.connect(ac.destination);
     musicG=ac.createGain();musicG.gain.value=snd.bgm?MVOL:0;musicG.connect(master);
     sfxG=ac.createGain();sfxG.gain.value=.5;sfxG.connect(master)}
-  if(ac.state==='suspended')ac.resume();
+  if(ac.state==='suspended'){OP.unl=1;ac.resume()}// 23.1판: 이 탭이 막힌 소리를 연 탭(인트로에선 건너뛰지 않음)
   if(!mus.timer)mus.timer=setInterval(schedule,120);
+  opSync();
 }
+// 23판 오프닝 음악(C안): 인트로에서 opening_c_intro 한 번 → 원장 고르기에선 opening_c_loop를 WebAudio loop로 끊김 없이.
+// musicG(배경음 켜기/끄기·음량)를 거쳐 소리 설정을 바로 따라요. 처음 탭 전엔 ac가 멈춰 있다가 탭하면 이어서 나요. 받기·풀기 실패면 조용히 넘어가요
+const OP={vol:.5,url:{i:'assets/v2/sound/opening_c_intro.mp3',l:'assets/v2/sound/opening_c_loop.mp3'},buf:{},p:{},want:null,src:null,g:null,k:null,iDone:0,hold:0,unl:0};
+function opBuf(k){if(OP.buf[k]!==undefined||OP.p[k]||!ac||typeof fetch!=='function')return;
+  try{OP.p[k]=fetch(OP.url[k]).then(r=>r.ok?r.arrayBuffer():Promise.reject(0)).then(b=>new Promise((ok,no)=>{const q=ac.decodeAudioData(b,ok,no);if(q&&q.then)q.then(ok,no)}))
+    .then(x=>{OP.buf[k]=x||null;opSync()},()=>{OP.buf[k]=null})}catch(e){OP.buf[k]=null}}
+// 인트로 곡이 끝나면 아무도 안 눌러도 반복 곡으로 이어져요
+function opSrc(k){try{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=OP.buf[k];s.loop=k==='l';g.gain.value=OP.vol;s.connect(g);g.connect(musicG);
+  s.onended=()=>{if(OP.src!==s)return;OP.src=OP.g=OP.k=null;if(k==='i'){OP.iDone=1;if(OP.want==='i')OP.want='l'}opSync()};s.start();OP.src=s;OP.g=g;OP.k=k}catch(e){OP.src=OP.g=OP.k=null}}
+function opSync(){if(!ac||!musicG||!snd.on||!OP.want)return;opBuf('i');opBuf('l');const w=OP.want;
+  if(!w||OP.k===w||OP.k||(w==='i'&&OP.iDone))return;// 인트로 곡이 나는 중에 고르기로 오면 곡이 끝난 뒤 반복 곡
+  if(OP.buf[w])opSrc(w)}
+function opFade(sec){const s=OP.src,g=OP.g;OP.src=OP.g=OP.k=null;if(!s||!ac)return;
+  try{const t=ac.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+sec);s.stop(t+sec+.05)}catch(e){}}
+function opPlay(k){OP.want=k;if(k==='i')OP.iDone=0;opSync()}
+function opStop(sec){OP.want=null;if(OP.src&&ac)OP.hold=ac.currentTime+sec;opFade(sec)}// 줄어드는 동안엔 게임 배경음을 기다려요(겹침 없음)
 function setSound(on){snd.on=on;sndSave();if(on){audioStart();if(ac)ac.resume()}else if(ac)ac.suspend()}
 const SFX={tap:[[84,.04],[88,.05]],coin:[[83,.06],[88,.16]],buy:[[76,.04],[79,.06]],up:[[72,.07],[76,.07],[79,.07],[84,.16]],alert:[[81,.09],[77,.09],[81,.09],[77,.09]],miss:[[67,.1],[62,.18]],no:[[50,.1]],ding:[[88,.05],[93,.2]],tick:[[96,.03]],chime:[[84,.05],[88,.05],[91,.12]],knock:[[55,.04],[0,.04],[55,.04]],whoosh:[[72,.04],[78,.03],[84,.05]]};// 22판 3단계: 손맛 소리 4개(tick은 작게, 연타해도 음높이 그대로)
 const sfxLast={};
