@@ -20,13 +20,16 @@ function seatXs(n){const out=[],gs=[],full=n>=8;let x=full?121:124,left=n;while(
 const seatRect=i=>{const x=seatXs(seats())[i]||137;return {x:I(x-14),y:J(316),w:14,h:34}};
 function resize(){
   const st=$('stage'),dpr=Math.min(3,devicePixelRatio||1),w=st.clientWidth;
+  if(!(w>0))return;// 22.0.0 QA: 숨겨졌거나 아직 배치 전(너비 0)이면 이전 크기 그대로 둬요(LW=0이면 그리기가 멈춰요)
   // 18판: 화면 높이는 건물+하루 게이지만큼만(위로 붙임). 남는 자리는 아래 부가 콘텐츠 창(#extra)이 써요
   // 18판: 배율을 정수로 반올림하면 양옆이 비거나 잘려서, 건물 폭(BW)이 화면 폭에 꼭 맞게 배율을 잡아요
   {const need=Math.ceil((BH+28)*w/BW)+'px';if(st.style.height!==need)st.style.height=need;
    const ex=$('extra'),ap=$('app'),nv=document.querySelector&&document.querySelector('nav');if(ex&&ap&&nv){const left=ap.clientHeight-$('top').offsetHeight-nv.offsetHeight-parseInt(need);ex.hidden=left<60}}
-  const h=st.clientHeight;
+  const h=st.clientHeight;if(!(h>0))return;
   cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);DPR=cv.width/Math.max(1,w);
   K=Math.max(1,cv.width/BW);LW=BW;LH=Math.floor(cv.height/K);
+  // 21.0.x QA: 화면이 짧아 무대가 덜 커지면(예: 375×625) 아래(데스크 '시설'·접수)가 잘려서, 높이에 맞춰 줄이고 양옆을 비워요
+  if(LH<BH+28){K=Math.max(.5,cv.height/(BH+28));LH=BH+28;LW=Math.floor(cv.width/K)}
   buf.width=LW*2;buf.height=LH*2;b.setTransform(2,0,0,2,0,0);b.imageSmoothingEnabled=false;CW=Math.floor(LW/3);BX=Math.round((LW-BW)/2);
   layoutY();
 }

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>동네치과 원장님 · 제보하기</title>
+<style>
+:root{--ink:#2b2140;--gold:#f2c14e;--bg:#fff8e7;--line:#2b2140;--muted:#6b6280;--ok:#3f8f5a;--bad:#c0473b}
+*{box-sizing:border-box}
+body{margin:0;background:#d9eef0;color:var(--ink);font:16px/1.5 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:480px;margin:0 auto;padding:12px}
+h1{font-size:18px;margin:0 0 10px;padding:8px 10px;background:var(--ink);color:#fff;border:3px solid var(--gold)}
+.box{background:var(--bg);border:3px solid var(--line);box-shadow:4px 4px 0 var(--line);padding:12px;margin:0 0 14px}
+label{display:block;font-weight:700;margin:10px 0 4px}
+textarea,input[type=text]{width:100%;font:inherit;padding:8px;border:2px solid var(--line);background:#fff;border-radius:0}
+textarea{min-height:120px;resize:vertical}
+.kinds{display:flex;gap:6px}
+.kinds button{flex:1}
+button{font:inherit;font-weight:700;padding:10px 8px;border:2px solid var(--line);background:#fff;color:var(--ink);box-shadow:2px 2px 0 var(--line);cursor:pointer}
+button[aria-pressed=true]{background:var(--gold)}
+button.go{width:100%;background:var(--ink);color:#fff;margin-top:12px}
+button:disabled{opacity:.45;cursor:default}
+.muted{color:var(--muted);font-size:14px}
+.cnt{text-align:right;font-size:13px;color:var(--muted)}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:700}
+#info li{font-size:14px;word-break:break-all;margin:2px 0}
+#info li button{padding:0 6px;margin-left:6px;font-size:12px;box-shadow:none}
+.msg{padding:8px 10px;border:2px solid var(--line);margin:0 0 12px;background:#fff}
+.msg.bad{border-color:var(--bad);color:var(--bad)}
+.msg.ok{border-color:var(--ok);color:var(--ok)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+</style>
+</head>
+<body>
+<main>
+<h1>동네치과 원장님 · 제보하기</h1>
+<div id="note" class="msg" hidden></div>
+<div id="outbox" class="msg" hidden></div>
+
+<form id="f" class="box" novalidate>
+  <label>어떤 제보인가요?</label>
+  <div class="kinds" role="group" aria-label="제보 종류">
+    <button type="button" data-k="버그" aria-pressed="false">버그</button>
+    <button type="button" data-k="밸런스" aria-pressed="false">밸런스</button>
+    <button type="button" data-k="건의" aria-pressed="false">건의</button>
+  </div>
+  <label for="body">무슨 일이 있었나요?</label>
+  <textarea id="body" maxlength="1000" placeholder="예) 체어를 산 뒤 화면이 멈췄어요"></textarea>
+  <div class="cnt"><span id="len">0</span>/1000</div>
+  <label for="nick">닉네임 <span class="muted">(안 써도 돼요)</span></label>
+  <input id="nick" type="text" maxlength="20" autocomplete="off">
+  <!-- 숨은 칸(스팸 봇 막기): 사람은 안 보여서 비어 있어요 -->
+  <div class="hp" aria-hidden="true"><label for="website">웹사이트</label><input id="website" type="text" tabindex="-1" autocomplete="off"></div>
+  <details>
+    <summary>자동으로 붙는 정보 보기</summary>
+    <ul id="info"></ul>
+    <p class="muted">필요 없으면 [빼기]를 눌러요.</p>
+  </details>
+  <p class="muted">보내면 위 내용과 게임·기기 정보가 개발팀에 전달돼요. 이름·연락처는 모으지 않아요.</p>
+  <button id="go" class="go" type="submit">보내기</button>
+</form>
+
+<div id="done" class="box" hidden>
+  <p><b>보냈어요, 고맙습니다!</b></p>
+  <p class="muted">고친 내용은 새 소식(패치 노트)에서 알려 드려요.</p>
+  <button id="back" type="button" class="go">게임으로 돌아가기</button>
+</div>
+</main>
+<script>
+// ==================== 설정 (원장님이 make-form.gs 실행 뒤 여기만 채워요) ====================
+// FORM_URL: 'https://docs.google.com/forms/d/e/.../formResponse'
+// ENTRY: 칸 번호(숫자만). 비어 있으면 페이지가 '준비 중'으로 떠요.
+const CONFIG = {
+  FORM_URL: '',
+  ENTRY: { kind: '', body: '', nick: '', info: '', page: '' }
+};
+// ==========================================================================================
+const PAGE_VER = 'report-1';
+const LIM = { min: 5, max: 1000, nick: 20, links: 3, waitMs: 3000, gapMs: 120000, perDay: 10, info: 1800, outbox: 5, keepMs: 7 * 864e5 };
+const KEYS = { v: '버전', p: '종류', from: '연 곳', day: '일차', rep: '평판 Lv', ua: '기기', s: '화면', err: '최근 오류' };
+const $ = id => document.getElementById(id);
+const ready = () => /^https:\/\/docs\.google\.com\/forms\/.+\/formResponse$/.test(CONFIG.FORM_URL) && Object.values(CONFIG.ENTRY).every(v => /^\d+$/.test(String(v)));
+const ls = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch (e) { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } } };
+const t0 = Date.now();
+let kind = '';
+
+// 자동 정보: 정해진 칸만, 짧게(주소 # 뒤 → 없으면 ? 뒤). 개인정보 칸은 받지 않아요
+function readInfo() {
+  const q = new URLSearchParams((location.hash || '').slice(1) || location.search.slice(1)), o = {};
+  for (const k in KEYS) { const v = q.get(k); if (v) o[k] = v.replace(/[\u0000-\u001f<>]/g, ' ').slice(0, k === 'err' ? 600 : 80) }
+  if (!o.ua) o.ua = (navigator.userAgent.match(/Android [\d.]+/) || navigator.userAgent.match(/iPhone OS [\d_]+|iPad|Windows|Mac OS X|Linux/) || ['?'])[0] + '; ' + ((navigator.userAgent.match(/(Chrome|Firefox|Version)\/\d+/) || [''])[0]);
+  if (!o.s) o.s = innerWidth + 'x' + innerHeight + '@' + (devicePixelRatio || 1).toFixed(1);
+  if (!o.v) o.v = '모름';
+  return o;
+}
+const info = readInfo();
+function drawInfo() {
+  $('info').innerHTML = '';
+  for (const k in info) {
+    const li = document.createElement('li'), b = document.createElement('button');
+    li.textContent = KEYS[k] + ': ' + info[k]; b.type = 'button'; b.textContent = '빼기';
+    b.onclick = () => { delete info[k]; drawInfo() };
+    li.appendChild(b); $('info').appendChild(li);
+  }
+}
+const infoText = () => Object.keys(info).map(k => KEYS[k] + ': ' + info[k]).join('\n').slice(0, LIM.info);
+
+function say(t, cls) { const n = $('note'); n.textContent = t; n.className = 'msg ' + (cls || ''); n.hidden = !t }
+
+// 스팸 막기: 숨은 칸, 최소 시간, 횟수(2분에 1번·하루 10번), 길이·링크 수·같은 내용 반복
+function check(body) {
+  if ($('website').value) return '보낼 수 없어요.';
+  if (!kind) return '종류를 골라 주세요.';
+  if (body.length < LIM.min) return LIM.min + '자 이상 써 주세요.';
+  if (body.length > LIM.max) return LIM.max + '자까지 쓸 수 있어요.';
+  if ((body.match(/https?:\/\/|www\./gi) || []).length >= LIM.links) return '링크는 2개까지만 넣을 수 있어요.';
+  if (Date.now() - t0 < LIM.waitMs) return '조금만 천천히 써 주세요.';
+  const now = Date.now(), sent = ls.get('rp_sent', []).filter(t => now - t < 864e5);
+  if (sent.length && now - sent[sent.length - 1] < LIM.gapMs) return '방금 보냈어요. 2분 뒤에 다시 보내 주세요.';
+  if (sent.length >= LIM.perDay) return '오늘은 많이 보냈어요. 내일 다시 보내 주세요.';
+  if (ls.get('rp_last', '') === body) return '같은 내용은 이미 보냈어요.';
+  return '';
+}
+
+async function post(r) {
+  const E = CONFIG.ENTRY, fd = new URLSearchParams();
+  fd.append('entry.' + E.kind, r.kind); fd.append('entry.' + E.body, r.body); fd.append('entry.' + E.nick, r.nick);
+  fd.append('entry.' + E.info, r.info); fd.append('entry.' + E.page, PAGE_VER);
+  // no-cors라 성공 여부는 못 읽어요. 네트워크 오류(오프라인)일 때만 실패로 봐요
+  await fetch(CONFIG.FORM_URL, { method: 'POST', mode: 'no-cors', body: fd });
+}
+
+// 못 보낸 제보: 이 페이지의 localStorage에 최대 5건, 7일 보관 → 다음에 열거나 인터넷이 돌아오면 다시 보내요
+const outbox = () => ls.get('rp_outbox', []).filter(r => Date.now() - r.t < LIM.keepMs).slice(-LIM.outbox);
+function showOutbox() { const n = outbox().length, o = $('outbox'); o.hidden = !n; o.textContent = n ? '못 보낸 제보 ' + n + '건이 있어요. 인터넷이 되면 자동으로 보내요.' : '' }
+let flushing = false;
+async function flush() {
+  if (flushing || !ready() || !navigator.onLine) return showOutbox();
+  flushing = true; const left = [];
+  for (const r of outbox()) { try { await post(r) } catch (e) { left.push(r) } }
+  const sentN = outbox().length - left.length;
+  ls.set('rp_outbox', left); flushing = false; showOutbox();
+  if (sentN > 0) say('못 보냈던 제보 ' + sentN + '건을 보냈어요.', 'ok');
+}
+
+document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+  kind = b.dataset.k; document.querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+$('body').oninput = () => { $('len').textContent = $('body').value.length };
+$('back').onclick = () => { if (history.length > 1) history.back(); else window.close() };
+$('f').onsubmit = async e => {
+  e.preventDefault();
+  if (!ready()) return say('제보 받기를 준비 중이에요. 조금 뒤에 다시 와 주세요.', 'bad');
+  const body = $('body').value.trim().slice(0, LIM.max), why = check(body);
+  if (why) return say(why, 'bad');
+  const r = { kind, body, nick: $('nick').value.trim().slice(0, LIM.nick), info: infoText(), t: Date.now() };
+  $('go').disabled = true; say('보내는 중이에요…');
+  const sent = ls.get('rp_sent', []).filter(t => Date.now() - t < 864e5); sent.push(Date.now());
+  ls.set('rp_sent', sent); ls.set('rp_last', body);
+  try { await post(r) }
+  catch (err) { ls.set('rp_outbox', [...outbox(), r].slice(-LIM.outbox)); $('go').disabled = false; showOutbox(); return say('인터넷이 안 돼서 이 기기에 저장했어요. 다음에 이 페이지를 열면 다시 보내요.', 'bad') }
+  say(''); $('f').hidden = true; $('done').hidden = false;
+};
+
+drawInfo();
+if (!ready()) { say('제보 받기를 준비 중이에요. 조금 뒤에 다시 와 주세요.', 'bad'); $('go').disabled = true }
+showOutbox(); flush();
+addEventListener('online', flush);
+</script>
+</body>
+</html>

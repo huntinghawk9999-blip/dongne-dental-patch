@@ -28,7 +28,7 @@ html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;color:var(--
 #cv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 #toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;font-size:15px;border:2px solid var(--gold);opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
 #toast.on{opacity:1}
-nav{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:7px 8px 9px;background:var(--ink)}
+nav{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;padding:7px 8px 9px;background:var(--ink)}
 nav button{position:relative;min-height:46px;font:inherit;font-size:17px;color:var(--ink);background:var(--mint);border:2px solid #061d1b;box-shadow:0 3px 0 #061d1b;cursor:pointer}
 nav button[aria-pressed=true]{background:var(--gold)}
 .badge{position:absolute;top:-7px;right:-4px;background:var(--coral);color:#fff;font-size:13px;min-width:22px;height:22px;line-height:20px;border:2px solid #061d1b}
@@ -70,13 +70,15 @@ nav button[aria-pressed=true]{background:var(--gold)}
 #mbox .row{margin-top:10px}
 .stats{display:block;font-size:12px;line-height:1.5;margin-top:2px}.stat{display:inline-block;margin-right:8px;white-space:nowrap;color:var(--teal)}.stat i{font-style:normal;color:#c3cfcc}
 #coach{position:absolute;inset:0;z-index:30;pointer-events:none}#coach[hidden]{display:none}
-#cspot{position:absolute;border:3px solid var(--gold);border-radius:6px;box-shadow:0 0 0 2000px rgba(6,29,27,.64);animation:cpulse .8s steps(2) infinite}
+#cspot{position:absolute;border:3px solid var(--gold);border-radius:6px;box-shadow:0 0 8px 2px rgba(255,214,90,.7);animation:cpulse .8s steps(2) infinite}
 @keyframes cpulse{50%{border-color:#fff}}
 #cfing{position:absolute;width:30px;height:36px;animation:cbob .6s steps(2) infinite}#cfing svg{display:block}
 #cfing.up svg{transform:rotate(180deg)}#cfing.up{animation-name:cbobu}
 @keyframes cbob{50%{transform:translateY(5px)}}@keyframes cbobu{50%{transform:translateY(-5px)}}
 #ctip{position:absolute;margin:0;white-space:nowrap;background:var(--ink);color:#fff;border:2px solid var(--gold);padding:6px 12px;font-size:16px;line-height:1.2}
 #cskip{position:absolute;right:8px;top:8px;pointer-events:auto;font:inherit;font-size:13px;color:#fff;background:rgba(6,29,27,.5);border:1px solid rgba(255,255,255,.7);padding:5px 10px;cursor:pointer}
+#cfing.up img{transform:rotate(180deg)}#cfing.tap{animation:none}#cfing img{display:block}#cfing .tf1{position:absolute;left:0;top:0;animation:ctap .4s steps(1) infinite}
+@keyframes ctap{0%{opacity:0}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){#cspot,#cfing{animation:none}}
 #toast{z-index:4}
 @media (prefers-reduced-motion:reduce){#sheet,#toast{transition:none}}
@@ -166,3 +168,18 @@ nav button:active,.sndb:active{transform:translateY(2px)}
 @keyframes scV{0%,100%{visibility:visible}}
 @keyframes scIn{from{transform:scale(1.8);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes scOut{0%,85%{opacity:1}100%{opacity:0;visibility:hidden}}
+
+/* 22판 다음 목표 한 줄(HUD 아래). TODO-art: 깃발·체크 아이콘, 바 배경 */
+#goal{flex:none;display:block;width:100%;text-align:left;font:inherit;font-size:14px;line-height:1.2;color:var(--ink);background:#fff3c4;border:0;border-bottom:2px solid var(--ink);padding:5px 12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 22판 첫 30초·기능 하나씩(P1·P8): 숨긴 단추는 자리도 비워요. 위쪽 ? 도움말, [?] 말풍선(v2/fx/ui/help 13×13 원래 크기) */
+#top [hidden],nav[hidden],nav [hidden]{display:none!important}
+#hbtn{padding:0 6px}
+.hq{background:none;border:0;padding:2px;margin:0 2px;vertical-align:middle;cursor:pointer;line-height:0}.hq img{width:13px;height:13px;image-rendering:pixelated}
+#hqb{position:absolute;z-index:40;max-width:280px;background:#fffbe8;color:var(--ink);border:2px solid var(--ink);padding:6px 8px;font-size:14px;line-height:1.35}#hqb[hidden]{display:none}
+/* 22판 제보: 구석 벌레(18x18 원래 크기)·오류 알림 */
+#bugb{position:absolute;right:4px;bottom:4px;z-index:3;padding:3px;margin:0;border:0;background:none;opacity:.75;cursor:pointer;line-height:0}
+#bugb img{width:18px;height:18px;image-rendering:pixelated}
+#errn{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:5;background:var(--ink);color:#fff;border:2px solid var(--gold);padding:6px 8px;font-size:14px;display:flex;gap:6px;align-items:center;max-width:94%;flex-wrap:wrap}
+#errn[hidden]{display:none}
+#errn .btn{min-height:34px;font-size:14px;padding:4px 8px}

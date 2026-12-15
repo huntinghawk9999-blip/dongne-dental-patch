@@ -59,7 +59,7 @@ let exFocusKey='';function exFocus(ri,ci){exFocusKey=ri+':'+ci;exRender(1);const
 // ── 그리기
 const xb=(a,t,cls,dis)=>`<button class="xbtn${cls?' '+cls:''}" data-x="${a}"${dis?' disabled':''}>${t}</button>`;
 function exHTML(){const x=exDay(),o=x.off;let h='';
-  if(o)h+=`<div class="xcard xoff"><h4>자리 비운 사이 <small>${hm(o.away)}${o.capped?' · 상한까지만':''}</small></h4><p>진료 ${o.pat}명 · 수입 <b>${fmt(o.money)}</b></p>${typeof scAwayTxt==='function'&&scAwayTxt(o.sc0,o.sc1)?'<p class="muted">'+scAwayTxt(o.sc0,o.sc1)+'</p>':''}${o.capped?'<p class="muted">상한을 넘긴 시간은 진료가 멈추고, 그동안 월급·임대료·세금은 반값만 나가요</p>':''}<div class="xrow">${xb('off1','받기')}${(adLeft()>0?xb('off2',(S.noAds?'바로 받기 · ':'▶ 광고 보고 ')+'×2','gold'):xb('off2','광고 소진 · '+adWait()+' 뒤 갱신','gold xoff-ad',1))}</div></div>`;
+  if(o)h+=`<div class="xcard xoff"><h4>자리 비운 사이 <small>${hm(o.away)}${o.capped?' · 상한까지만':''}</small></h4><p>진료 ${o.pat}명 · 수입 <b>${fmt(o.money)}</b></p>${typeof scAwayTxt==='function'&&scAwayTxt(o.sc0,o.sc1)?'<p class="muted">'+scAwayTxt(o.sc0,o.sc1)+'</p>':''}${o.capped?'<p class="muted">상한을 넘긴 시간은 진료가 멈추고, 그동안 월급·임대료·세금은 반값만 나가요</p>':''}<div class="xrow">${xb('off1','받기')}${!ulOn('spd')?'':(adLeft()>0?xb('off2',(S.noAds?'바로 받기 · ':'▶ 광고 보고 ')+'×2','gold'):xb('off2','광고 소진 · '+adWait()+' 뒤 갱신','gold xoff-ad',1))}</div></div>`;
   const cs=consOn()?exCards():[];
   if(consOn()){h+=`<div class="xcard"><h4>상담 <small>방침</small></h4><div class="xrow">${Object.keys(CPOL).map(k=>xb('pol:'+k,CPOL[k].n,x.pol===k?'on':'')).join('')}</div><p class="muted">${CPOL[x.pol].d}</p>`;
     cs.forEach(({ri,ci,p})=>{const cx=p.cx,key=ri+':'+ci,cp=consP();
@@ -69,9 +69,10 @@ function exHTML(){const x=exDay(),o=x.off;let h='';
       <div class="xrow">${xb(`c:${key}:go:1`,'상담하기','gold',!cx.k)}${xb(`c:${key}:auto:1`,'코디에게 맡기기')}</div></div>`});
     if(!cs.length)h+=`<p class="muted">비싼 진료 상담이 생기면 여기에 카드로 남아요(최대 ${EX.cards}장)</p>`;h+='</div>'}
   const all=x.goals.every(g=>g.got);
-  h+=`<div class="xcard"><h4>오늘의 진료 목표 <small>${x.day}일차</small></h4>${x.goals.map((g,i)=>`<div class="xgoal${g.got?' done':''}"><span>${g.got?'✔':g.c>=g.n&&g.k!=='zero'?'★':'□'} ${goalTxt(g)}</span><span>${g.got?'받음':g.k==='zero'?'마감 때 대기 '+S.queue.length+'명':g.c>=g.n?xb('g:'+i,'받기 '+fmt(g.v??goalRew()),'gold'):g.c+'/'+g.n}</span></div>`).join('')}
+  // 22판 P1·P6: 카드는 열리는 날까지 숨겨요(목표 2일차, 소식·샘플 3일차, 공부 Lv5, 방사선실 Lv12)
+  if(ulOn('goals'))h+=`<div class="xcard"><h4>오늘의 진료 목표 <small>${x.day}일차</small></h4>${x.goals.map((g,i)=>`<div class="xgoal${g.got?' done':''}"><span>${g.got?'✔':g.c>=g.n&&g.k!=='zero'?'★':'□'} ${goalTxt(g)}</span><span>${g.got?'받음':g.k==='zero'?'마감 때 대기 '+S.queue.length+'명':g.c>=g.n?xb('g:'+i,'받기 '+fmt(g.v??goalRew()),'gold'):g.c+'/'+g.n}</span></div>`).join('')}
     <div class="xrow">${x.box?'<span class="muted">선물 상자를 받았어요</span>':xb('box','🎁 선물 상자'+(all?' '+fmt(boxRew()):' (3개 다 하면 · 대기 0명은 마감 때)'),'gold',!all)}</div></div>`;
-  h+=e2Study()+`${typeof xrCard==='function'?xrCard():''}`+e2Guest()+`<div class="xcard"><h4>동네 소식</h4><div class="xnews">${x.news.length?x.news.map(n=>`<p><small>${n.d}일</small> ${n.m}</p>`).join(''):'<p class="muted">아직 소식이 없어요</p>'}</div></div>`;
+  h+=(ulOn('study')?e2Study():ulOn('news')?e2Sample():'')+(ulOn('xray')&&typeof xrCard==='function'?xrCard():'')+(ulOn('guest')?e2Guest():'')+(!ulOn('news')?'':`<div class="xcard"><h4>동네 소식</h4><div class="xnews">${x.news.length?x.news.map(n=>`<p><small>${n.d}일</small> ${n.m}</p>`).join(''):'<p class="muted">아직 소식이 없어요</p>'}</div></div>`);
   return h}
 let exLast='',exT=0;
 function exRender(force){if(!exOn())return;const n=Date.now();if(!force&&n-exT<500)return;exT=n;const h=exHTML();if(h===exLast)return;const e=$('extra'),st=e.scrollTop;e.innerHTML=h;e.scrollTop=st;exLast=h}
@@ -126,12 +127,13 @@ function smHTML(){const s=ex2(),v=EX2.sm.xp[Math.min(s.ad.sm,smN()-1)],L=S.staff
 // ③ 반짝 치아: 게임 시간 평균 90초마다 체어 하나에 10초. 누르면 그 체어 10초 진료 ×2, 지금 단계 담당이 지금 질환 경험치 +1(스킬 1 이상일 때). 돈은 없어요
 function spkTick(dt){const s=ex2();S.rooms.forEach(r=>r.ch.forEach(c=>{if(c.fx>0)c.fx=Math.max(0,c.fx-dt)}));
   if(s.spk){s.spk.left-=dt;if(s.spk.left<=0)s.spk=null;return}
-  if(tutOn()||S.intro)return;s.spT-=dt;if(s.spT>0)return;s.spT=EX2.sp.every*(.6+.8*Math.random());
-  const L=[];S.rooms.forEach((r,ri)=>{if(r.open)for(let ci=0;ci<r.n;ci++)L.push([ri,ci])});if(L.length){const [ri,ci]=pick(L);s.spk={ri,ci,left:EX2.sp.life}}}
+  if(obOn()||S.intro)return;if(!s.sp1){s.sp1=1;s.spT=Math.min(s.spT,FEEL.sp.first)}// 22판: 튜토리얼 뒤 첫 반짝 치아는 20초에 꼭
+  s.spT-=dt;if(s.spT>0)return;s.spT=(early()?FEEL.sp.early:EX2.sp.every)*(.6+.8*Math.random());// 22판: 첫 3일은 40초 안팎
+  const L=[];S.rooms.forEach((r,ri)=>{if(r.open)for(let ci=0;ci<r.n;ci++)L.push([ri,ci])});if(L.length){const [ri,ci]=pick(L);s.spk={ri,ci,left:EX2.sp.life};if(viewOn())sfx('ding')}}
 const spkAt=(ri,ci)=>{const k=S.ex&&S.ex.s2&&S.ex.s2.spk;return !!(k&&k.ri===ri&&k.ci===ci)};
 function spkTap(ri,ci){if(!spkAt(ri,ci))return false;const s=ex2(),c=S.rooms[ri].ch[ci];s.spk=null;c.fx=EX2.sp.sec;let m='진료 가속 '+EX2.sp.sec+'초';
   if(c.p){const x=curSub(c),st=x&&S.staff.find(o=>o.id===c.who),v=st?xpGive(st,x.t,EX2.sp.xp*skXpX(st)):0;if(v)m+=' · '+st.name+' 경험 +'+v}
-  if(Math.random()<EX2.sp.chain)s.spT=1;sfx('coin');toast('선물 받음: '+m);save();return true}
+  if(obOn())gemGive(1,'반짝 치아','obspk');if(Math.random()<EX2.sp.chain)s.spT=1;{const cc=cell(ri,ci);feel(2,{x:cc.x+cc.w/2,y:cc.y+cc.h/2,snd:'coin',p:'part/spark'})}toast('선물 받음: '+m);save();return true}
 // ④ 깜짝 손님: 실제 4분 안팎마다(2배속이면 2배 드물게) 60초 머묾. 받기=하루 수입 2%(최소 3만), 광고=1시간 유입 +10%(하루 5번). 진료실3 뒤 30%는 초빙 강사
 let semOpen=0;
 const guGap=()=>EX2.gu.every*1000*(fastOn()?EX2.gu.fast:1)*(.7+.6*Math.random());
@@ -139,7 +141,7 @@ const guRew=()=>Math.round(Math.max(EX2.gu.min,avgDay()*EX2.gu.pct)/1000)*1000;
 const semCost=(o,t)=>Math.round(trainCost(o,t)*EX2.gu.lecX/1000)*1000;// 초빙 강사 출장 세미나: 연수비(원장 공부 할인 포함)×0.7, 즉시 +1, 자리 비움 없음
 function guTick(){const s=ex2(),n=Date.now(),g=s.gu;
   if(g){if(g.until>n||adRun||(g.k==='lec'&&semOpen&&!$('modal').hidden))return;s.gu=null;s.gm={k:g.k,t:n};semOpen=0;s.guN=n+guGap();return}
-  if(!s.guN)s.guN=n+guGap();if(n<s.guN||tutOn()||S.intro)return;
+  if(!s.guN)s.guN=n+guGap();if(n<s.guN||obOn()||!ulOn('guest')||S.intro)return;
   s.gu={k:S.rooms[2]&&S.rooms[2].open&&Math.random()<EX2.gu.lec?'lec':pick(Object.keys(GUEST)),until:n+EX2.gu.life*1000};newsAdd(s.gu.k==='lec'?'초빙 강사가 왔어요':GUEST[s.gu.k])}
 function guDone(){const s=ex2();s.gu=null;semOpen=0;s.guN=Date.now()+guGap();save();exRender(1)}
 function semHTML(){const L=S.staff.filter(o=>o.tk&&!o.temp&&!trainOn(o)&&trainList(o).length);
@@ -149,6 +151,8 @@ function e2Tick(dt){stTick();spkTick(dt);guTick()}
 function e2Study(){const s=ex2(),c=s.cur,n=Date.now(),ok=rlv()>=STUDY.rl,sl=smN()-s.ad.sm,al=adLeft()>0,d=c&&STUDY.n[c.k];
   return `<div class="xcard"><h4>원장 공부 <small>${d?d.n+' · '+hm(Math.max(0,c.until-n))+' 남음':ok?'마친 칸 '+stDone()+'/'+stN():'평판 Lv '+STUDY.rl+'부터 열려요'}</small></h4>${d?`<p class="muted">끝나면 ${stEff(c.k)} · 마친 칸 ${stDone()}/${stN()}</p>`:''}${s.inf>n?`<p class="muted">손님 덕분에 유입 +${Math.round(EX2.gu.inf*100)}% · ${hm(s.inf-n)} 남음</p>`:''}
   <div class="xrow">${xb('e2stm','공부 고르기','',!ok)}${c?xb('gemst','지금 끝내기 '+gemP(gemStCost(c)),'gemx'+((S.gem||0)<gemStCost(c)?' dim':'')):''}${c&&s.ad.st<STUDY.ad?xb('e2stad',(S.noAds?'바로 받기 · ':'▶ 광고 보고 ')+STUDY.adMin+'분 줄이기 '+(STUDY.ad-s.ad.st)+'/'+STUDY.ad,'gold',!al):''}${xb('e2smm',(S.noAds?'바로 받기 · ':'▶ ')+'샘플 받기 '+sl+'/'+smN(),'',sl<=0||!al)}</div></div>`}
+// 22판: 공부(Lv5) 전 3일차부터는 샘플 받기만 따로
+function e2Sample(){const sl=smN()-ex2().ad.sm;return `<div class="xcard"><h4>제약회사 샘플</h4><div class="xrow">${xb('e2smm',(S.noAds?'바로 받기 · ':'▶ ')+'샘플 받기 '+sl+'/'+smN(),'',sl<=0||adLeft()<=0)}</div></div>`}
 function e2Guest(){const s=ex2(),g=s.gu;if(!g)return gemGuCard(s);const t=`<small>남은 시간 ${Math.max(0,Math.ceil((g.until-Date.now())/1000))}초</small>`,st=' style="border-color:#d69a00"';
   if(g.k==='lec')return `<div class="xcard xoff"${st}><h4>초빙 강사가 왔어요 ${t}</h4><p>출장 세미나: 진료스킬 바로 +1 · 연수비의 ${Math.round(EX2.gu.lecX*100)}% · 자리 비움 없음</p><div class="xrow">${xb('e2lec','출장 세미나','gold')}</div></div>`;
   const ad=s.ad.gu>=EX2.gu.ad?xb('e2guad','오늘 손님 광고는 다 봤어요','gold',1):adLeft()>0?xb('e2guad',(S.noAds?'바로 받기 · ':'▶ 광고 보고 ')+hm(EX2.gu.infMin*60000)+' 유입 +'+Math.round(EX2.gu.inf*100)+'%','gold'):xb('e2guad','광고 소진 · '+adWait()+' 뒤 갱신','gold xoff-ad',1);

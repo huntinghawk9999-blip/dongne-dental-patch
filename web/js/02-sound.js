@@ -59,12 +59,12 @@ function audioStart(){
   if(!mus.timer)mus.timer=setInterval(schedule,120);
 }
 function setSound(on){snd.on=on;sndSave();if(on){audioStart();if(ac)ac.resume()}else if(ac)ac.suspend()}
-const SFX={tap:[[84,.04],[88,.05]],coin:[[83,.06],[88,.16]],buy:[[76,.04],[79,.06]],up:[[72,.07],[76,.07],[79,.07],[84,.16]],alert:[[81,.09],[77,.09],[81,.09],[77,.09]],miss:[[67,.1],[62,.18]],no:[[50,.1]]};
+const SFX={tap:[[84,.04],[88,.05]],coin:[[83,.06],[88,.16]],buy:[[76,.04],[79,.06]],up:[[72,.07],[76,.07],[79,.07],[84,.16]],alert:[[81,.09],[77,.09],[81,.09],[77,.09]],miss:[[67,.1],[62,.18]],no:[[50,.1]],ding:[[88,.05],[93,.2]],tick:[[96,.03]],chime:[[84,.05],[88,.05],[91,.12]],knock:[[55,.04],[0,.04],[55,.04]],whoosh:[[72,.04],[78,.03],[84,.05]]};// 22판 3단계: 손맛 소리 4개(tick은 작게, 연타해도 음높이 그대로)
 const sfxLast={};
 function sfx(k){
   if(!ac||!snd.on||ac.state!=='running')return;
   const now=ac.currentTime;if(sfxLast[k]&&now-sfxLast[k]<.06)return;sfxLast[k]=now;
-  let t=now;for(const [m,d] of SFX[k]){tone(m,t,d,k==='miss'||k==='alert'?'triangle':'square',k==='no'?.12:.09,sfxG);t+=d}
+  let t=now;for(const [m,d] of SFX[k]){if(m)tone(m,t,d,k==='miss'||k==='alert'||k==='chime'||k==='knock'?'triangle':'square',k==='no'?.12:k==='tick'?.036:.09,sfxG);t+=d}
 }
 document.addEventListener('pointerdown',()=>audioStart(),true);
 {const tb=$('treset');if(tb)tb.hidden=true}// 20.0.x(원장님 지시): 테스트 초기화는 위 오른쪽 집 그림에 숨김

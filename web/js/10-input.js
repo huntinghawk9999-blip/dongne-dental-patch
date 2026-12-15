@@ -13,26 +13,27 @@ cv.addEventListener('pointerdown',e=>{
   if(S.intro||!$('modal').hidden)return;
   const p=lp(e),q=queueAt(p);
   // 11.3판(사용자 요청): 시설 메뉴는 하단 버튼 대신 대기실의 접수 데스크(코디네이터)를 누르면 열려요
-  if(!S.tut&&!sel&&onDesk(p)){tab==='fac'?closeSheet():openSheet('fac');return}
+  if(!S.tut&&!sel&&onDesk(p)&&ulOn('fac')){tab==='fac'?closeSheet():openSheet('fac');return}
+  if(!S.tut&&!sel&&!q&&onSign(p)&&signTap())return;// 22판 간판 두드리기
   if(q){drag={id:q.id,x:p.x,y:p.y,sx:p.x,sy:p.y,moved:false};cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);return}
   const h=hit(p);
   // 20판(원장님 지시): 진료실 화면에서 네임드 직원(그 체어 담당)을 누르면 일러스트 창
-  if(!S.tut&&!sel&&h&&h.zone==='cell'){if(typeof spkTap==='function'&&spkTap(h.ri,h.ci))return;const c=(S.rooms[h.ri].ch||[])[h.ci],nm=c&&c.who&&(S.staff.find(x=>x.id===c.who)||{}).nm;if(nm){act('nmpic:'+nm);return}}
+  if(!S.tut&&!sel&&h&&h.zone==='cell'){if(typeof spkTap==='function'&&spkTap(h.ri,h.ci))return;if(!t2Blk()&&chairTap(h.ri,h.ci))return;const c=(S.rooms[h.ri].ch||[])[h.ci],nm=c&&c.who&&(S.staff.find(x=>x.id===c.who)||{}).nm;if(nm){act('nmpic:'+nm);return}}
   if(!S.tut&&S.t2&&h&&h.ri===1&&(h.zone==='cell'||h.zone==='head')){
     if(S.t2===1){S.t2=2;sel=null;sfx('buy');save();tutUI();return}
     if((S.t2===2||S.t2==='r2')&&h.zone==='cell'&&h.ci===0){S.t2=0;sel=null;save();tutUI();chairInfo(1,0);toast('체어 성능을 올리면 진료 속도가 빨라져요');return}
   }
   if(!h||h.zone==='wait'){sel=null;return}
-  if(h.zone==='gauge'){if(TEST&&p.x>=LW-24){act('reset');return}openSheet('staff');return}// 20.0.x: 집 그림 = 테스트 초기화
+  if(h.zone==='gauge'){if(TEST&&p.x>=LW-24){act('reset');return}if(ulOn('staff'))openSheet('staff');return}// 20.0.x: 집 그림 = 테스트 초기화
   const r=S.rooms[h.ri];
-  if(!r.open){askOpen(h.ri);return}
+  if(!r.open){if(ulOn('r2'))askOpen(h.ri);return}
   if(sel){tryAssign(sel,h.ri,h.zone==='cell'?h.ci:null);sel=null;return}
-  if(h.zone==='head'){h.btn?openSheet('rooms',h.ri):staffPick(h.ri);return}// 18판: 왼쪽 복도 '관리' 버튼은 진료실 메뉴, 나머지 복도는 직원 배치
-  if(h.ci>=r.n){askChair(h.ri);return}
+  if(h.zone==='head'){h.btn?ulOn('rooms')&&openSheet('rooms',h.ri):staffPick(h.ri);return}// 18판: 왼쪽 복도 '관리' 버튼은 진료실 메뉴, 나머지 복도는 직원 배치
+  if(h.ci>=r.n){if(ulOn('rooms'))askChair(h.ri);return}
   if(typeof spkTap==='function'&&spkTap(h.ri,h.ci))return;// 20판 반짝 치아
   {const cp=r.ch[h.ci]&&r.ch[h.ci].p;if(cp&&cp.cx&&cp.cx.card){exFocus(h.ri,h.ci);return}}// 18판: 상담 말풍선 체어 → 대기 카드로
-  if(!S.tut)chairInfo(h.ri,h.ci);
+  if(!S.tut&&ulOn('rooms'))chairInfo(h.ri,h.ci);
 });
 cv.addEventListener('pointermove',e=>{if(!drag)return;const p=lp(e);drag.x=p.x;drag.y=p.y;if(Math.hypot(p.x-drag.sx,p.y-drag.sy)>4)drag.moved=true});
-function endDrag(){if(!drag)return;const d=drag;drag=null;if(!d.moved){const tq=S.queue.find(x=>x.id===d.id);if(tq&&!S.tut&&tq.hard&&!S.rooms.some((r,ri)=>{for(let ci=0;ci<r.n;ci++)if(fits(ri,ci,tq))return true;return false})){sel=null;lockAsk(tq);return}sel=sel===d.id?null:d.id;const q=S.queue.find(x=>x.id===sel);if(q&&!S.tut)toast(AGE[ageOf(q)].n+' · '+trName(q)+' 환자예요. 금색 테두리 체어를 눌러 주세요');return}const h=hit(d);if(h&&(h.zone==='cell'||h.zone==='head'))tryAssign(d.id,h.ri,h.zone==='cell'?h.ci:null)}
+function endDrag(){if(!drag)return;const d=drag;drag=null;if(!d.moved){const tq=S.queue.find(x=>x.id===d.id);if(tq&&!S.tut&&tq.hard&&!S.rooms.some((r,ri)=>{for(let ci=0;ci<r.n;ci++)if(fits(ri,ci,tq))return true;return false})){sel=null;lockAsk(tq);return}if(tq&&!S.tut&&waitTap(tq)){sel=null;return}sel=sel===d.id?null:d.id;const q=S.queue.find(x=>x.id===sel);if(q&&!S.tut)toast(AGE[ageOf(q)].n+' · '+trName(q)+' 환자예요. 금색 테두리 체어를 눌러 주세요');return}const h=hit(d);if(h&&(h.zone==='cell'||h.zone==='head'))tryAssign(d.id,h.ri,h.zone==='cell'?h.ci:null)}
 cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',()=>{drag=null});

@@ -13,7 +13,7 @@ function waitingRoom(){
     if(dp&&tired(dp)>0){const sw=V2('ui/sweat');if(sw)put2(sw,dx+(cd.width-sw.width)/4,dy-sw.height/2)}}
   if(dk)put2(dk,I(46),J(330));
   // 22판 QA: 데스크 옆 '시설' 단추(진료실 '관리'와 같은 그림). 시설 창을 한 번 열기 전까지 손가락이 까딱여요(S.facSeen)
-  {const fb=V2('ui/btn_manage');if(fb)put2(fb,I(9),J(334));if(!S.facSeen&&!S.tut){const fg=V2('ui/code/finger');if(fg)put2(fg,I(10),J(298)+(rm()?0:Math.abs(((T>>2)%16)-8)/2))}}
+  {const fb=V2('ui/btn_manage');if(fb&&ulOn('fac'))put2(fb,I(9),J(334));if(!S.facSeen&&!S.tut&&ulOn('fac')){const fg=V2('ui/code/finger');if(fg)put2(fg,I(10),J(298)+(rm()?0:Math.abs(((T>>2)%16)-8)/2))}}
   // 대기 의자와 앉은 환자
   const xs=seatXs(seats());
   if(xs.length>=8){const bg=bldBG();if(bg)b.drawImage(bg,232,328,18,46,I(303),J(328),9,23)}// QA C3: 의자 8개면 화분을 벽으로 덮음
@@ -111,7 +111,7 @@ function walkOut(){const n=performance.now();arrivals();
 function cellArt(ri,ci){
   const r=S.rooms[ri],rt=rtop(ri),c=cell(ri,ci),x0=BK[ci][0],x1=BK[ci][1];
   // 아직 없는 자리: 점선 자리 표시 + 더하기
-  if(ci>=r.n){if(ci===r.n){const dy=J(rt+40),dh=J(rt+94)-dy;dashed(c.x+3,dy,c.w-6,dh,'#c4b594');putC('plus',c.x+c.w/2-7.5,dy+dh/2-7.5,30,30)}return}
+  if(ci>=r.n){if(ci===r.n&&ulOn('rooms')){const dy=J(rt+40),dh=J(rt+94)-dy;dashed(c.x+3,dy,c.w-6,dh,'#c4b594');putC('plus',c.x+c.w/2-7.5,dy+dh/2-7.5,30,30)}return}
   const ch=r.ch[ci],busy=!!ch.p,wh=busy&&ch.who?S.staff.find(s=>s.id===ch.who):null;
   // 새 환자는 왼쪽 복도에서 옆모습으로 걸어 들어와요
   // 18판 QA B1: 걷기·앉기는 게임 상태(ch.walk 남은 초)를 따라가요(2배속·정지와 맞음). 마지막 SIT초는 앉는 동작
@@ -139,7 +139,7 @@ function cellArt(ri,ci){
   // 18판 상담 대기 카드가 있는 체어엔 말풍선(누르면 #extra 카드로)
   if(busy&&ch.p.cx&&ch.p.cx.card){const bx=I(CHX[ci]+20),by=J(rt+22)+((T>>4)&1)*.5;box(bx,by,10,7,C.white,{hi:false,sh:false});R(bx+2,by+3,1,1,OL);R(bx+4.5,by+3,1,1,OL);R(bx+7,by+3,1,1,OL)}
   // 20판 반짝 치아(부가 콘텐츠 2단계): 체어 위 반짝이는 별. 누르면 진료 가속+경험치(14-extra.js spkTap)
-  if(typeof spkAt==='function'&&spkAt(ri,ci)){const sg=V2('ui/gift/tooth'+((T>>3)&3)),sx=I(CHX[ci]+8)-6,sy=J(rt+30)-6;/* 20판: 반짝 치아 선물 도트 4프레임(47×44, 0.5배) */if(sg)put2(sg,sx,sy);else{R(sx+5,sy,2,12,C.gold);R(sx,sy+5,12,2,C.gold)}}
+  if(typeof spkAt==='function'&&spkAt(ri,ci)){const sx=I(CHX[ci]+8)-6,sy=J(rt+30)-6;if(!spkDraw(sx+6,sy+6)){const sg=V2('ui/gift/tooth'+((T>>3)&3));if(sg)put2(sg,sx,sy)}}// 22판: 큰 반짝 치아 24도트·튀어 오름·빛 퍼짐·남은 시간 원(19-feel.js spkDraw). 새 그림이 아직 안 불러졌으면 20판 선물 그림
   // 질환 아이콘·응급 표시는 칸 왼쪽 위, 기다림 게이지는 그 위
   const ux=I(x0+4),ty=J(rt+12);
   if(busy){const ts=trsOf(ch.p);ts.forEach((t,k)=>putC('pill/'+t,ux+k*8,ty,16,14));
@@ -152,8 +152,8 @@ function roomRow(ri){
   const pl=V2('ui/plate_'+(ri+1));if(pl)put2(pl,I(10),J(rt+12));
   // 18판(원장님 지시): 잠긴 진료실은 가리지 않고 관리 안 된 창고처럼. 그림(assets/v2/storage/room2·3.png, 280×92, 칸 영역 x45·위 벽 rt+8에 맞춤)이 오면 그걸 쓰고, 없으면 먼지 색만 얹어요
   if(!r.open){const st=V2('storage/room'+(ri+1));if(st)put2(st,I(45),J(rt+8));else{b.fillStyle='rgba(92,70,40,.32)';b.fillRect(I(45),J(rt+8),140,46)}
-    putC('lock',I(185)-7.5,J(rt+8)+5,30,36);return}
-  const bt=V2('ui/btn_manage');if(bt)put2(bt,I(9),J(rt+34));
+    if(ulOn('r2'))putC('lock',I(185)-7.5,J(rt+8)+5,30,36);return}
+  const bt=V2('ui/btn_manage');if(bt&&ulOn('rooms'))put2(bt,I(9),J(rt+34));
   for(let ci=0;ci<3;ci++)cellArt(ri,ci);
 }
 
@@ -182,6 +182,7 @@ function scene(){
   if(drag&&drag.moved){const q=S.queue.find(q=>q.id===drag.id);if(q){
     const h=hit(drag);if(h&&h.ri>=0&&S.rooms[h.ri].open&&h.zone==='cell'&&h.ci<S.rooms[h.ri].n){const ok=!S.rooms[h.ri].ch[h.ci].p&&fits(h.ri,h.ci,q);const c=cell(h.ri,h.ci);b.strokeStyle=ok?C.gold:C.red;b.lineWidth=1;b.strokeRect(c.x+.5,c.y+.5,c.w-1,c.h-1);b.strokeRect(c.x+1.5,c.y+1.5,c.w-3,c.h-3)}
     const sp=V2('patient_seat/'+pk(q))||V2('ui/code/person_'+(isKid(q)?'kid':'sit'));if(sp)put2(sp,drag.x-sp.width/4,drag.y-sp.height/4)}}
+  if(typeof feelDraw==='function')feelDraw();
   tutArt();
 }
 function txt(s,x,y,css,col,align,max,stroke){
@@ -192,18 +193,19 @@ function txt(s,x,y,css,col,align,max,stroke){
 const DLB=[];
 function draw(){
   DLB.length=0;scene();
-  ctx.imageSmoothingEnabled=false;ctx.fillStyle=OL;ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(buf,0,0,LW*K,LH*K);
+  ctx.imageSmoothingEnabled=false;ctx.fillStyle=OL;ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(buf,typeof shakeX==='function'?Math.round(shakeX()*K/2):0,0,LW*K,LH*K);// 22판 3단계: ③④ 화면 흔들림(정수 도트)
   DLB.forEach(([x,y,l])=>txt(String(l),x,y,8.5,'#fff','center',8,OL));
   if(!deskLv())txt('접수',I(83),J(364),11,C.ink,'center',30,'#fff');
-  txt('시설',I(24),J(371),10,C.ink,'center',15,'#fff');
+  if(ulOn('fac'))txt('시설',I(24),J(371),10,C.ink,'center',15,'#fff');
+  if(typeof feelText==='function')feelText();
   if(!S.queue.length)txt('기다리는 환자가 없어요',I(225),J(352),12,C.ink,'center',100,'#fff');
   S.rooms.forEach((r,ri)=>{
     const rt=rtop(ri),cy=J(rt+53);
-    if(!r.open){txt('진료실 '+(ri+1)+' · 평판 Lv '+ROOM_LV[ri]+'에 열려요',I(185),cy+6,12.5,'#fff','center',(325-45)/2-4,OL);return}
-    txt('관리',I(24),J(rt+71),10,C.ink,'center',15,'#fff');
+    if(!r.open){if(ulOn('r2'))txt('진료실 '+(ri+1)+' · 평판 Lv '+ROOM_LV[ri]+'에 열려요',I(185),cy+6,12.5,'#fff','center',(325-45)/2-4,OL);return}
+    if(ulOn('rooms'))txt('관리',I(24),J(rt+71),10,C.ink,'center',15,'#fff');
     for(let ci=0;ci<3;ci++){
       const c=cell(ri,ci),tx=c.x+c.w/2,ty=J(rt+84),tw=c.w-2;
-      if(ci>=r.n){txt(ci===r.n?'체어 '+fmt(cost.addch(ri)):'체어',tx,J(rt+30),11,'#fff','center',c.w-4,OL);continue}
+      if(ci>=r.n){if(ulOn('rooms'))txt(ci===r.n?'체어 '+fmt(cost.addch(ri)):'체어',tx,J(rt+30),11,'#fff','center',c.w-4,OL);continue}
       const ch=r.ch[ci];
       // 20.0.x(원장님 지시): 체어 아래엔 진행상황 대신 체어 레벨만. 멈춤·직원 없음은 빨간 글자색으로만 알려요
       {const bad=!roomStaff(ri).length||ch.p&&blocked(ri,ch);const s='Lv '+cl(ch);txt(s,tx+3,ty,11,bad?C.red:C.teal,'center',tw-8,'#fff');

@@ -138,7 +138,7 @@ const SUR='김이박최정강조윤장임한오서신권황안송류홍'.split('
 const LOOK={hair:['#2b211c','#5a3a2a','#1f1a18','#7a4b2a','#3b3b3b'],skin:['#f2c7a0','#e8b48c','#d9a47c','#f5d2b0'],top:['#e57f5b','#5b8fe5','#8b6fd1','#e5c35b','#5bc0a8','#d45b7a','#7a8a99'],bot:['#3b4a6b','#4a3b2b','#2b2b33','#5a6b4a']};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const $=id=>document.getElementById(id);
-const rm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rm=()=>{try{if(S&&S.lowFx)return true}catch(e){}return matchMedia('(prefers-reduced-motion: reduce)').matches};// 22판 3단계: 설정 '효과 줄이기'도 같이 봐요
 
 function fmt(n){n=Math.floor(n);if(n<10000)return n.toLocaleString('ko-KR')+'원';if(n<1e8){const m=n/1e4;return (m<100?m.toFixed(1).replace(/\.0$/,''):Math.floor(m).toLocaleString('ko-KR'))+'만원'}if(n<1e12)return (n/1e8).toFixed(2).replace(/\.?0+$/,'')+'억원';return (n/1e12).toFixed(2).replace(/\.?0+$/,'')+'조원'}
 function hms(ms){const s=Math.round(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return [h&&h+'시간',m&&m+'분',x&&x+'초'].filter(Boolean).join(' ')||'0초'}
@@ -162,10 +162,10 @@ function mkSt(t0){const t=t0==null?stTier():t0,ks=['hp','mt','sk','po'];const st
 const sv=(x,k)=>(x&&x.st&&x.st[k])||3;
 const pips=x=>'<span class="stats">'+Object.keys(STAT).map(k=>`<span class="stat">${STAT[k]} ${'●'.repeat(sv(x,k))}<i>${'●'.repeat(5-sv(x,k))}</i></span>`).join('')+'</span>';
 function newApp(t,ro,job){const role=ro&&ro!=='any'?ro:pick(['doc','hyg','desk','doc','hyg','aide']);const lv=1+Math.floor(Math.random()*Math.random()*4);const a={role,lv,name:pick(SUR)+pick(GIV),st:mkSt(t)},tk=mkTk(role,job||'local');if(tk)a.tk=tk;return a}
-function fresh(){const now=Date.now();return {v:4,dlk:0,resetNote:!!S0old,start:now,dayMs:DAY,pay:[],savedAt:now,unl:['scale','cav','flu'],money:30000,stars:0,best:0,monE:0,served:0,missed:0,seq:3,wLv:1,dLv:1,arrT:3,
+function fresh(){const now=Date.now();return {v:4,seenVer:'new',dlk:0,vib:1,lowFx:0,resetNote:!!S0old,start:now,dayMs:DAY,pay:[],savedAt:now,unl:['scale','cav','flu'],money:30000,stars:0,best:0,monE:0,served:0,missed:0,seq:3,wLv:1,dLv:1,arrT:3,
  rooms:[0,1,2].map(i=>({open:i===0,lv:1,chair:1,n:1,ch:[chairObj()]})),
  staff:[{id:1,role:'doc',lv:1,name:pick(SUR)+pick(GIV),room:0,hired:now,tk:startTk('doc')},{id:2,role:'hyg',lv:1,name:pick(SUR)+pick(GIV),room:0,hired:now,tk:startTk('hyg')}],vices:[],
- appDay:1,apps:[newApp(0),newApp(0),newApp(0)],appSeen:false,queue:[],pending:null,intro:true,tut:0,chV:2,trV:15,bad:0,badT:0}}
+ appDay:1,apps:[],appSeen:false,queue:[],pending:null,intro:false,tut:0,ul:{},ob:{t:0},ngV:2,chV:2,trV:15,bad:0,badT:0}}
 // 21판 QA C1: 옛 저장 변환(migrate→pt→chConv)이 PART를 쓰니 불러오기보다 먼저 정의해요
 // 22판 체어(docs/chair-growth-v2-plan.md 2절): 돈으로는 핸드피스만 올려요. 세대 = 핸드피스 상한 10칸을 여는 열쇠, 보조 3종은 세대 따라 저절로
 const PART={k:['hp','seat','lit','cam'],
@@ -195,7 +195,12 @@ function migrate(s){
   if(s.v===2&&!s.pay)s.pay=[];
   if(s.v===2&&!s.trV){const old=['ext','ortho','implant','bone'].filter(t=>(s.unl||[]).includes(t));if(old.length){const r=s.rooms[0];let ci=0;r.ch.slice(0,r.n).forEach((c,i)=>{if((c.lv||1)>(r.ch[ci].lv||1))ci=i});s.vet={room:0,chair:ci,trs:old}}s.trV=15;s.bad=s.bad||0;s.badT=s.badT||0}
   if(s.v===4)stMig(s);// 21판 공부 트리
+  if(s.v===4&&s.coFree==null&&(s.best||0)>=REP[1])s.coFree=1;// 22판: 이미 평판 Lv2를 넘긴 저장엔 코디 무료 지원자를 다시 보내지 않아요
   if(s.v===4&&!(s.chV>=2)){(s.rooms||[]).forEach(r=>(r.ch||[]).forEach(c=>{if(c.lv==null&&c.parts){const o=chConv21(c.parts,c.g);c.parts={hp:o.hp};c.g=o.g}pt(c)}));s.chV=2}// 22판: 20판 체어 Lv·21판 부품을 핸드피스·세대로 옮겨요
+  if(s.v===4){if(s.vib==null)s.vib=1;if(s.lowFx==null)s.lowFx=0}// 22판 3단계: 진동 켬·효과 줄이기 끔이 기본
+  // 22판 첫 30초·기능 하나씩(P1~P8): 옛 저장은 체험·시작 창 없이, 원래 처음부터 보이던 기능은 모두 열어 둬요(공부·방사선실·진료실 안내 같은 잠긴 것만 평판 따라 조용히)
+  if(s.v===4&&s.ul==null){if(s.intro&&!s.served){s.ul={};s.ob={t:0};s.apps=[]}else{s.ul={rep:1,gem:1,goal:1,staff:1,fac:1,rooms:1,spd:1,score:1,goals:1,guest:1,cry:1,news:1,gemshop:1};s.ulOld=1;s.ob=null;s.hqA=1}s.intro=false;if(s.tut>=1&&s.tut<=6)s.tut=0}
+  if(s.v===4&&!s.ngV){if(s.ng!=null)s.ng=[0,0,1,2][s.ng]??s.ng;s.ngV=2}
   return s.v===4?s:null;// 19판(원장님 결정): 진료 시스템이 바뀌어 v2 저장은 새로 시작(안내 1회)
 }
 let S,S0old=false;
@@ -212,6 +217,8 @@ const rlv=()=>{let l=1;REP.forEach((v,i)=>{if(S.best>=v)l=i+1});return l};
 // 14판: 소문난 치과는 조금 비싸도 와요. 평판 Lv당 진료비 +1% (진료실 진료비 배율과 따로 곱해요)
 // 20판: 진료실 레벨 삭제 → 진료비 성장은 평판 5%/Lv + 질환 레벨 10%/Lv
 // 20판 3단계: 평판 진료비 5%→8%/Lv(진료실 레벨 배수가 빠져 줄어든 중반 수입 보충)
+// 22판(원장님 결정): 기본 속도 ×1.5로 화면은 빨라져도 성장 속도(진료실 해금·30/60일 수입)는 그대로 두려고 진료비에 FEEK를 곱해요(봇 3씨앗으로 맞춤)
+const FEEK=.79;
 const REPFEE=.08,repFee=()=>1+REPFEE*(rlv()-1),DLFEE=.1,dlFee=(p,t)=>1+DLFEE*(dlOf(p,t)-1);
 const chairsOpen=()=>S.rooms.reduce((a,r)=>a+(r.open?r.n:0),0);
 // 11.5판(사용자 요청): 대기실·데스크 시설 효과는 코디네이터가 데스크에 배치돼 있어야 켜져요(없으면 Lv1 기준)
@@ -307,8 +314,8 @@ function crewPlan(ri){const r=S.rooms[ri],crew=roomStaff(ri),used=new Set(),plan
     const ro=stepRole(c);if(ro==='desk'&&dk){plan[x.ci]={who:dk.id,role:'desk',sp:spP(dk,c)};return}
     if(ro==='cons'){const cp=consP();plan[x.ci]={who:cp&&cp.id,role:'cons',sp:cp?spP(cp,c):1};return}
     const need=needRole(c),k=ro==='desk'?.5:1,cand=crew.filter(s=>hasR(s,ri,need,c)&&!used.has(s.id)&&subSk(s,c)>0);
-    if(!crew.some(s=>hasR(s,ri,need,c))){plan[x.ci]={who:null,role:need,sp:.5*k*chMult(c)*viceSpd()};return}
-    if(!crew.some(s=>hasR(s,ri,need,c)&&subSk(s,c)>0)){plan[x.ci]={bk:need};return}// 19판: 스킬 있는 사람이 빠지면 '담당 없음'처럼 멈춤(환자 인내심이 줄어요)   // 육아휴직 빈 자리: 반 속도
+    if(!crew.some(s=>hasR(s,ri,need,c))||leaveGap(ri,need)&&!crew.some(s=>hasR(s,ri,need,c)&&subSk(s,c)>0)){plan[x.ci]={who:null,role:need,sp:.5*k*chMult(c)*viceSpd()};return}
+    if(!crew.some(s=>hasR(s,ri,need,c)&&subSk(s,c)>0)){plan[x.ci]={bk:need};return}// 22판 버그: 휴직자만 가진 스킬이면(대체 인력은 스킬 없음) 위 줄처럼 반 속도로 — 전엔 막혀서 환자가 다 떠났어요 // 19판: 스킬 있는 사람이 빠지면 '담당 없음'처럼 멈춤(환자 인내심이 줄어요)   // 육아휴직 빈 자리: 반 속도
     const s=keepOnly?cand.find(s=>s.id===c.who):cand.sort((a,b)=>pow(b)*subSk(b,c)-pow(a)*subSk(a,c))[0];
     if(!s){if(!keepOnly)plan[x.ci]={wait:need};return}
     used.add(s.id);plan[x.ci]={who:s.id,role:need,sp:spP(s,c,k)}};
@@ -360,7 +367,7 @@ const LOAD={base:.75,perChair:.03,desk:.04,rl:.01,max:1.05,min:2.5};
 // 11판: 진료실 처리량 = 체어 쪽 속도와 사람 쪽 속도(한 사람은 한 체어씩) 중 작은 값. 수납은 막대 밖에서 따로 줄을 서요
 function roomCap(i){const r=S.rooms[i];if(!r.open)return null;const dk=deskP();let cap=0,fee=0,ws0=0;const W={doc:0,hyg:0};
   for(let ci=0;ci<r.n;ci++){const ch=r.ch[ci],ts=Object.keys(TR).filter(t=>canChair(i,ci,t)&&skOK(i,t,baseDL(t)));if(!ts.length)continue;
-    let ws=0,cyc=0,fe=0;ts.forEach(t=>{const w=trW(t);ws+=w;let c=assignDelay();for(let k=0;k<8;k++){if(STEPS[k].skip||k===4&&!consOn())continue;c+=stepT(i,k,t,ch)}cyc+=w*c;fe+=w*TR[t].fee*(1+DLFEE*(baseDL(t)-1))*repFee()*sales(i);
+    let ws=0,cyc=0,fe=0;ts.forEach(t=>{const w=trW(t);ws+=w;let c=assignDelay();for(let k=0;k<8;k++){if(STEPS[k].skip||k===4&&!consOn())continue;c+=stepT(i,k,t,ch)}cyc+=w*c;fe+=w*FEEK*TR[t].fee*(1+DLFEE*(baseDL(t)-1))*repFee()*sales(i);
       if(ci===0){ws0+=w;for(let k=0;k<8;k++){const x=STEPS[k];if(x.skip||k===6||k===4)continue;const ro=x.role==='desk'?(dk?null:'hyg'):x.role;if(ro)W[ro]+=w*x.d/(x.role==='desk'?.5:1)/(rolePow(i,ro)||.5)}
         subsT(t).forEach(x=>W[x.role]+=w*x.d/(rolePow(i,x.role)||.5)/(SKL.on?skBest(i,t,x.role,baseDL(t))||1:1))}});
     if(!ws)continue;cap+=ws/cyc;fee+=fe/ws*(ws/cyc)}
@@ -377,7 +384,9 @@ const PROMO={town:{n:'동네 홍보',x:.2,days:days(1),k:.1/DAYK,min:100000,rl:1
 const JOB={local:{n:'동네 구인 공고',num:2,up:0,k:.05,min:30000,rl:1},site:{n:'치과 구인 사이트',num:3,up:1,k:.3,min:150000,rl:5},head:{n:'헤드헌팅',num:3,up:2,k:1,min:1000000,rl:15},gap:20000,max:6};
 // 11판 2배속(사용자 요청): 광고를 보면 실제 시간 15분, 광고 제거를 사면 무한. 시제품은 광고·구입 모두 모의(실제 광고·결제 없음)
 // 하루·월급·홍보 기간은 실제 시간 그대로라 빨라지지 않고, 진료·환자 도착·기다림만 2배로 흘러요
-const BOOST={x:2,min:15,adSec:5};
+// 22판(원장님 결정): 기본 속도는 예전의 ×1.5, 광고 2배속은 예전 기본의 ×3(새 기본의 2배). 단추 글자는 그대로 ×2
+const BOOST={base:1.5,x:3,min:15,adSec:5};
+const gameX=()=>fastOn()?BOOST.x:BOOST.base;
 const fastOK=()=>!!S.noAds||(S.boost||0)>Date.now();
 const fastOn=()=>fastOK()&&S.fast!==false;
 const promoOn=()=>S.promo&&PROMO[S.promo.k]&&Date.now()<S.promo.until?S.promo:null;

@@ -9,8 +9,12 @@ function hud(){
   const l=rlv(),nx=REP[l];const pr=promoOn();$('stars').textContent='평판 Lv '+l+' · '+(nx!=null?'▲눌러 올리기 '+fmt(repCost()):'최고 레벨')+(pr?' · '+PROMO[pr.k].n+' +'+Math.round(PROMO[pr.k].x*promoN(pr)*100)+'%':'');
   const bd=$('bad');if(bd){const b=S.bad||0;bd.hidden=b<=0;if(b>0)bd.textContent='나쁜 소문 ×'+b.toFixed(1)+' ('+Math.ceil(BAD.sec-(S.badT||0))+'초)'}
   $('day').textContent=dateTxt(dayNo())+' · 진료 '+S.served.toLocaleString('ko-KR')+'명';$('cap').textContent='방치 상한 '+offTxt();
-  if(typeof scoreHud==='function')scoreHud();
+  if(typeof scoreHud==='function')scoreHud();if(typeof ngHud==='function')ngHud();
   const nb=$('nbadge'),c=S.apps.length;nb.hidden=S.appSeen||!c;nb.textContent=c;
+  // 22판 P1·P8: 쓸 수 있게 될 때까지 숨겨요(20-open.js UL)
+  const vis=(id,on)=>{const e=$(id);if(e&&e.hidden===on)e.hidden=!on};
+  vis('rbtn',ulOn('rep'));vis('gbtn',ulOn('gem'));vis('sbtn',ulOn('score'));vis('spd',ulOn('spd'));vis('cap',ulOn('cap'));vis('day',ulOn('goal'));vis('bugb',ulOn('bug'));
+  vis('nstaff',ulOn('staff'));vis('nrooms',ulOn('rooms'));vis('nav',ulOn('staff')||ulOn('rooms'));
 }
 const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 // 모의 광고: 정해진 초가 지나면 2배속 15분을 줘요(실제 광고 아님)
@@ -21,22 +25,24 @@ const spdHTML=()=>`<h2>속도 2배</h2><p>진료·환자 도착이 2배로 빨�
 <div class="row">${fastOK()?B('spdset',fastOn()?'1배로 돌리기':'2배로 켜기'):''}${S.noAds?'':B('adwatch','광고 보고 '+BOOST.min+'분 더','시제품: 모의 광고')+B('gemspd','2배속 '+GEM.spdMin+'분',gemP(GEM.spd),false,gemCls(GEM.spd))+B('adbuy','광고 제거 구입','무한 2배속 · 모의 구입')}${B('mclose','닫기','','','ghost')}</div>`;
 let last=performance.now(),saveT=0,sheetT=0;
 function loop(now){
+  // 22.0.0 QA: 한 판에서 오류가 나도 다음 판은 계속 돌아요. 오류는 제보 기록에 남기되 같은 오류는 한 번만
+  try{
   const gap=now-last;last=now;
-  if(tutOn()&&!S.intro)S.start+=gap;// 튜토리얼 동안 하루 시계 멈춤
-  else if(gap>30000&&!S.intro)settle(gap);
+  if(gap>30000&&!S.intro)settle(gap);// 22판: 첫 30초 체험에도 시계는 돌아요
   const dt=Math.min(gap/1000,.25);
-  if(!S.intro&&!S.pending){tick(dt*(fastOn()?BOOST.x:1));tutCheck()}exTick();gemTick();mTick();
+  if(!S.intro&&!S.pending){tick(dt*gameX());obTick(dt);tutCheck()}exTick();gemTick();mTick();newsTick();
   adCheck();
   tutUI();
   draw();hud();
   saveT+=dt;if(saveT>5){saveT=0;save();cloudSave(false)}
   sheetT+=dt;if(sheetT>.5&&tab&&!hold){sheetT=0;renderSheet()}
+  }catch(e){const m=String(e&&e.message||e);if(loop.em!==m){loop.em=m;if(typeof errAdd==='function')errAdd('loop: '+m,'',0)}}
   requestAnimationFrame(loop);
 }
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(ac){document.hidden?ac.suspend():snd.on&&ac.resume()}if(document.hidden){hiddenAt=Date.now();save();cloudSave(true)}else if(hiddenAt){const g=Date.now()-hiddenAt;hiddenAt=0;last=performance.now();if(!S.intro)settle(g)}});
 addEventListener('pagehide',()=>save());
 new ResizeObserver(resize).observe($('stage'));resize();
-if(S.intro)intro();else{settle(Date.now()-S.savedAt);if(S.pending)showSettle()}
+S.intro=false;settle(Date.now()-S.savedAt);if(S.pending)showSettle();// 22판 P2: 시작 창 없이 바로 치과
 requestAnimationFrame(loop);
 cloudInit();

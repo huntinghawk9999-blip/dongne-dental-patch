@@ -31,7 +31,7 @@ const gemP=n=>gemIco(8)+n;// 단추 가격 표시 ◆n
 const gemCls=n=>'gemb'+((S.gem||0)<n?' dim':'');
 // ── 얻기: 일회 키(once)가 있으면 한 번만 줘요. 받으면 HUD로 날아가고 토스트(동네 소식에도 남음)
 function gemGive(n,why,once){gemS();n=Math.round(n);if(!(n>0))return 0;if(once){if(S.gemOnce[once])return 0;S.gemOnce[once]=1}
-  S.gem+=n;gemD().got+=n;gemLog(n,why);sfx('coin');toast('보석 +'+n+' · '+why);gemFly(n);save();return n}
+  S.gem+=n;gemD().got+=n;gemLog(n,why);feel(3,{snd:'coin'});toast('보석 +'+n+' · '+why);gemFly(n);save();return n}
 const gemAdd=(n,why)=>gemGive(n,why);// 다른 기능(진료력 등)이 부르는 입구
 function gemLog(n,why){S.gemLog.unshift({d:typeof dayNo==='function'?dayNo():0,n,m:why});if(S.gemLog.length>GEM.log)S.gemLog.length=GEM.log}
 // ── 쓰기: 모자라면 안내하고 false
@@ -79,10 +79,10 @@ function gemHTML(){const d=gemD(),hw=headWhy(),onceL=Math.max(0,GEM.repMax-Math.
   ${B('gemcash','<img class="gico" src="'+GP+'urgent.png" width="16" height="16" alt=""> 급한 돈 '+fmt(gemCash()),gemP(GEM.cash)+' · 하루 1번',d.cash>=1,gemCls(GEM.cash))}
   ${B('gemhead','네임드 헤드헌팅',gemP(GEM.head)+(hw?' · '+hw:' · 지원자로 바로 와요'),!!hw,gemCls(GEM.head))}</div>
   <h3>얻는 곳</h3><p class="muted">출석 · 광고(하루 ${GEM.adDay}번) · 진료 목표 3개(${GEM.goal}) · 방사선 판독(${GEM.xr}, 하루 ${GEM.xrDay}번) · 평판 Lv당 ${GEM.rep}(남은 ${onceL}번) · 네임드 첫 영입 ${GEM.named}(남은 ${nmL}명) · 진료력 돌파 ${GEM.score.join('·')} · 원장 공부 라운드 첫 완료 ${STUDY.r.map(r=>r.gem).join('·')} · 체어 세대 교체 ${GEM.gen.slice(2).join('·')}</p>
-  <h3>상점</h3><div class="gshop">${GEM.shop.map(p=>`<div><img src="${GP}shop_${p.k}.png" width="32" height="32" alt=""><span><b>${p.n}</b> ${gemP(p.g)}<br><small class="muted">${fmt(p.w)}${p.d?' · '+p.d:''}</small></span>${B('gemshop:'+p.k,'준비 중','',true,'ghost')}</div>`).join('')}</div>
+  <h3>상점</h3><div class="gshop">${GEM.shop.map(p=>`<div><img src="${GP}shop_${p.k}.png" width="32" height="32" alt=""><span><b>${p.n}</b><br>${gemIco(8)} ${p.g}개 · ${fmt(p.w)}${p.d?' · '+p.d:''}</span>${B('gemshop:'+p.k,'준비 중','',true,'ghost')}</div>`).join('')}</div>
   <p class="muted">결제는 아직 준비 중이에요</p><div class="row">${B('mclose','닫기','',false,'ghost')}</div>`}
 function gemAct(k,n,w){gemS();const d=gemD();
-  if(k==='gem')return modal(gemHTML());
+  if(k==='gem')return modal(ulOn('gemshop')?gemHTML():`<h2>${gemIco(32)} 보석 ${(S.gem||0).toLocaleString('ko-KR')}개</h2><p>보석을 모으는 중이에요. 15개가 모이면 상점·출석·광고 보상이 열려요.</p><div class="row">${B('mclose','닫기','',false,'ghost')}</div>`);// 22판 P7: 그전엔 모으는 중만
   if(k==='gemok'){const p=gemPend;if(!p)return closeModal();if(p.n>=GEM.ask2&&!p.step){p.step=1;return modal(`<h2>${gemIco(32)} 한 번 더 확인</h2><p>보석 ${p.n}개는 큰돈이에요. 정말 쓸까요?</p><div class="row">${B('gemok','네, 쓸게요',gemP(p.n),false,'gemb')}${B('mclose','그만둘게요','',false,'ghost')}</div>`)}
     gemPend=null;closeModal();if(gemSpend(p.n,p.what))p.fn();return}
   if(k==='gematt'){attClaim();return modal(gemHTML())}
