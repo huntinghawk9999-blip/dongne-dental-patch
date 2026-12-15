@@ -1,0 +1,129 @@
+/*
+VOICE: 아침 동네 치과처럼 밝고 깔끔한 도트 게임, 말투는 친근하게
+IDEA: 위 대기실 띠, 가운데 3×3 체어 칸(줄마다 진료실), 아래 하루 게이지 길
+PICTURE: 캔버스에 그린 픽셀 치과(체어, 조명, 직원, 환자)가 화면 대부분을 채움
+COLOUR and TYPE: 민트 벽 + 짙은 청록 테두리 + 진료비 금색, Do Hyeon 한 가지
+LAYOUT: 9:16 세로 틀, 위 정보줄, 가운데 진료 화면, 아래 메뉴, 시트는 아래에서 올라옴
+*/
+:root{--bg:#0b2a27;--ink:#12403c;--mint:#bfe9df;--teal:#1e7a6e;--gold:#ffc94a;--paper:#f6fbf9;--coral:#ff7a6b;--grey:#9fb3ae;color-scheme:light;--H:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;color:var(--ink);font:16px/1.4 "Do Hyeon",system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#app{position:absolute;inset:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);margin:auto;width:min(100vw,calc(var(--H)*9/16));height:var(--H);display:flex;flex-direction:column;background:var(--mint);overflow:hidden;user-select:none;-webkit-user-select:none}
+#top{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:8px 12px;background:var(--ink);color:#fff;min-height:58px}
+#money{font-size:26px;color:var(--gold);line-height:1;white-space:nowrap}
+#top .sub{font-size:14px;color:#bfe9df;white-space:nowrap}
+#top .r{text-align:right;margin-left:auto}
+.sndb{margin-left:auto;font:inherit;font-size:14px;min-height:40px;padding:4px 8px;color:var(--ink);background:var(--mint);border:2px solid #061d1b;box-shadow:0 2px 0 #061d1b;cursor:pointer;white-space:nowrap}
+.sndb[aria-pressed=false]{background:#dfe7e5;color:#5f7f7a}
+.sndb.tb{margin-left:0;background:#ffd9cf;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;padding:3px 7px}.sndb.tb small{font-size:11px;color:#a02a2a}.sndb.tb[hidden]{display:none}
+.sndb.sp{margin-left:0;min-width:46px}.sndb.sp[aria-pressed=true]{background:#ffd34d;color:#2b2420}
+.adbox{text-align:center;padding:18px 8px;background:#1d2b2a;color:#fff;border:2px solid #061d1b;margin:8px 0}.adbox b{font-size:28px;display:block}
+.sndb:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+#stage{position:relative;flex:0 1 auto;min-height:0;height:60%;overflow:hidden;touch-action:none}
+/* 18판(원장님 지시): 게임 화면은 위로 붙이고 아래 남는 자리는 부가 콘텐츠 창 */
+#extra{flex:1 1 0;min-height:0;overflow-y:auto;background:var(--paper);border-top:3px solid var(--ink);padding:10px 12px;touch-action:pan-y}
+#extra h3{margin:0 0 6px;font-weight:normal;font-size:17px;color:var(--ink)}
+#extra p{margin:0;color:#5b7a74;font-size:15px}
+#cv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;font-size:15px;border:2px solid var(--gold);opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+#toast.on{opacity:1}
+nav{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:7px 8px 9px;background:var(--ink)}
+nav button{position:relative;min-height:46px;font:inherit;font-size:17px;color:var(--ink);background:var(--mint);border:2px solid #061d1b;box-shadow:0 3px 0 #061d1b;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--gold)}
+.badge{position:absolute;top:-7px;right:-4px;background:var(--coral);color:#fff;font-size:13px;min-width:22px;height:22px;line-height:20px;border:2px solid #061d1b}
+#sheet{position:absolute;left:0;right:0;bottom:64px;max-height:74%;display:flex;flex-direction:column;background:var(--paper);border-top:3px solid var(--ink);box-shadow:0 -6px 0 rgba(0,0,0,.15);transform:translateY(0);transition:transform .2s}
+#sheet[hidden]{display:none}
+#sheet header{display:flex;align-items:center;padding:10px 12px;border-bottom:2px solid var(--ink);background:var(--mint)}
+#sheet h2{margin:0;font-weight:400;font-size:22px}
+#sheet header button{margin-left:auto}
+#sbody{overflow-y:auto;padding:10px 12px 16px;touch-action:pan-y;user-select:none}
+.card{border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);background:#fff;padding:10px;margin:0 0 12px}
+.card h3{margin:0 0 4px;font-weight:400;font-size:19px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.card h3 small{font-size:14px;color:var(--teal)}
+.card p{margin:2px 0 8px;font-size:15px;color:#2e5a55}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 140px}
+.btn{-webkit-touch-callout:none;-webkit-user-select:none;min-height:46px;font:inherit;font-size:16px;line-height:1.15;color:var(--ink);background:var(--gold);border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);padding:6px 10px;cursor:pointer;touch-action:pan-y}
+.btn.alt{background:var(--mint)}
+.btn.ghost{background:#fff}
+.btn:disabled{background:#dfe7e5;color:#7b8f8b;box-shadow:0 3px 0 #9fb3ae;border-color:#9fb3ae;cursor:default}
+.btn:focus-visible,nav button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.btn small{display:block;font-size:13px;opacity:.85}
+.tag{display:inline-block;font-size:13px;padding:1px 6px;border:2px solid var(--ink);background:var(--mint);white-space:nowrap}
+.tag.doc{background:#fff}.tag.hyg{background:#ffd3e0}.tag.desk{background:#c9d3f5}.tag.aide{background:#c8efdf}
+.staff{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:center;padding:8px 0;border-top:2px dashed #cfe0dc}
+.staff:first-child{border-top:0}
+.staff .nm{font-size:17px}
+.staff .row>*{flex:1 1 120px}
+.muted{color:#5f7f7a;font-size:14px}
+.sec{font-size:18px;margin:6px 0 8px}
+#modal{position:absolute;inset:0;background:rgba(6,29,27,.62);display:flex;align-items:center;justify-content:center;padding:18px}
+#modal[hidden]{display:none}
+#mbox{width:100%;max-width:340px;max-height:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;background:var(--paper);border:3px solid var(--ink);box-shadow:5px 5px 0 #061d1b;padding:16px}
+/* 15.0.1: 목록이 길어도 맨 아래 버튼 줄(닫기 등)은 창 아래에 붙어 늘 보여요 */
+#mbox>.row:last-child{position:sticky;bottom:-16px;margin:10px -16px -16px;padding:10px 16px 16px;background:var(--paper);border-top:2px solid var(--ink)}
+#sheet header{flex:none}#sbody{flex:1 1 auto;min-height:0}
+#mbox h2{margin:0 0 8px;font-weight:400;font-size:24px}
+#mbox .big{font-size:32px;color:#b27a00;margin:4px 0}
+#mbox ul{margin:6px 0 12px;padding-left:20px;font-size:16px}
+#mbox .row{margin-top:10px}
+.stats{display:block;font-size:12px;line-height:1.5;margin-top:2px}.stat{display:inline-block;margin-right:8px;white-space:nowrap;color:var(--teal)}.stat i{font-style:normal;color:#c3cfcc}
+#coach{position:absolute;inset:0;z-index:30;pointer-events:none}#coach[hidden]{display:none}
+#cspot{position:absolute;border:3px solid var(--gold);border-radius:6px;box-shadow:0 0 0 2000px rgba(6,29,27,.64);animation:cpulse .8s steps(2) infinite}
+@keyframes cpulse{50%{border-color:#fff}}
+#cfing{position:absolute;width:30px;height:36px;animation:cbob .6s steps(2) infinite}#cfing svg{display:block}
+#cfing.up svg{transform:rotate(180deg)}#cfing.up{animation-name:cbobu}
+@keyframes cbob{50%{transform:translateY(5px)}}@keyframes cbobu{50%{transform:translateY(-5px)}}
+#ctip{position:absolute;margin:0;white-space:nowrap;background:var(--ink);color:#fff;border:2px solid var(--gold);padding:6px 12px;font-size:16px;line-height:1.2}
+#cskip{position:absolute;right:8px;top:8px;pointer-events:auto;font:inherit;font-size:13px;color:#fff;background:rgba(6,29,27,.5);border:1px solid rgba(255,255,255,.7);padding:5px 10px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){#cspot,#cfing{animation:none}}
+#toast{z-index:4}
+@media (prefers-reduced-motion:reduce){#sheet,#toast{transition:none}}
+#mbtn{all:unset;cursor:pointer;display:block;-webkit-tap-highlight-color:transparent}
+#mbtn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* 11.4판 게임 기록 창 */
+.stw{max-height:calc(min(var(--H),100vw*16/9) - 130px);overflow-y:auto;margin-right:-8px;padding-right:8px}
+#mbox h2 small,.stw h3 small{font-size:14px;color:#5f7f7a}
+.stw h3{font-weight:400;font-size:16px;color:var(--teal);margin:14px 0 6px;padding-bottom:2px;border-bottom:2px solid var(--mint)}
+.sthero{background:var(--ink);padding:8px 12px;box-shadow:3px 3px 0 #061d1b}
+.sthero small{display:block;font-size:13px;color:var(--mint)}.sthero b{font-weight:400;font-size:30px;line-height:1.15;color:var(--gold)}
+.tg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tl{background:#fff;border:2px solid var(--ink);padding:5px 8px}
+.tl small{display:block;font-size:12px;color:#5f7f7a}.tl b{display:block;font-weight:400;font-size:19px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl i{display:block;font-style:normal;font-size:11px;color:#7f9893;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:15px;padding:3px 0}.kv b{font-weight:400;white-space:nowrap}
+.pb{height:10px;background:#dcebe7;border:2px solid var(--ink);margin:2px 0 4px}.pb span{display:block;height:100%;background:var(--teal)}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}.chip{display:flex;justify-content:space-between;background:var(--mint);border:2px solid var(--ink);padding:3px 8px;font-size:14px}.chip b{font-weight:400}
+.dl{display:grid;grid-template-columns:auto 1fr auto;gap:5px 8px;align-items:center;font-size:13px}.dl .pb{margin:0;height:9px}.dl .pb span{background:var(--gold)}.dl b{font-weight:400;text-align:right}
+.warn{margin-top:6px;background:#ffe6e2;border:2px solid var(--coral);padding:5px 8px;font-size:14px}
+/* 18판 QA C2: 창(#mbox) 하나만 스크롤해요(목록 안쪽 스크롤 없앰, 닫기 줄은 창 아래에 붙어 있음) */
+.plist{display:grid;gap:8px;margin:8px 0;padding:2px 4px 4px 2px}
+.plist .btn{text-align:left}.plist .btn .tag{font-size:12px}
+
+/* 18판: 아트 세션 HUD 그림(v2/ui/hud). 틀은 양 끝 6도트를 모서리로 ×2 늘리고, 아이콘은 ×1(틀의 절반 배율) */
+nav button,.sndb{background:none;border:0;box-shadow:none;border-style:solid;border-width:12px;border-image:url(../assets/v2/ui/hud/tab.png) 6 fill stretch;image-rendering:pixelated;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 2px}
+.sndb{border-image-source:url(../assets/v2/ui/hud/btn.png);min-height:46px;padding:0}
+nav button[aria-pressed=true],.sndb.sp[aria-pressed=true]{background:none;border-image-source:url(../assets/v2/ui/hud/tab_on.png)}
+.sndb.sp[aria-pressed=true]{border-image-source:url(../assets/v2/ui/hud/btn_on.png)}
+.sndb[aria-pressed=false]{background:none}
+.sndb.tb{background:none;flex-direction:row}
+nav button:active,.sndb:active{transform:translateY(2px)}
+.ico{width:24px;height:24px;object-fit:contain;image-rendering:pixelated;flex:none}
+#mbtn{border-style:solid;border-width:12px;border-image:url(../assets/v2/ui/hud/hud_panel.png) 6 fill stretch;image-rendering:pixelated;color:var(--ink);padding:0 2px 0 28px;position:relative}
+#mbtn::before{content:'';position:absolute;left:0;top:50%;width:24px;height:24px;margin-top:-12px;background:url(../assets/v2/ui/hud/ico_coin.png) center/contain no-repeat;image-rendering:pixelated}
+#mbtn #money{color:#8a5a00}#mbtn .sub{color:#2c5f58}
+
+/* 18판 부가 콘텐츠 1단계(#extra) */
+#extra[hidden]{display:none}
+#app:has(#extra[hidden]){background:var(--bg)}/* 19판(N1): 부가 창이 숨으면 남는 띠를 바탕색으로 */
+#extra{overflow-y:auto;overscroll-behavior:contain;padding:6px 8px;display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--ink)}
+.xcard{background:#fffaf0;border:2px solid var(--ink);box-shadow:0 2px 0 #061d1b;padding:6px 8px}
+.xcard h4{margin:0 0 4px;font-weight:400;font-size:16px}.xcard h4 small{font-size:12px;color:#5f7f7a;margin-left:4px}
+.xcard p{margin:2px 0}.xoff{background:#fff3c4}
+.xrow{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.xbtn{font:inherit;font-size:13px;min-height:32px;padding:2px 8px;background:var(--mint);color:var(--ink);border:2px solid #061d1b;box-shadow:0 2px 0 #061d1b;cursor:pointer}
+.xbtn.gold{background:var(--gold)}.xbtn.on{background:#ffd34d}.xbtn.warn{color:#a02a2a}.xbtn[disabled]{opacity:.5;cursor:default;filter:grayscale(1)}
+.xgoal{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:32px;border-bottom:1px dashed #c4b594}.xgoal.done{color:#5f7f7a}
+.xcons{border-top:2px dashed #c4b594;margin-top:6px;padding-top:4px}.xcons.focus{background:#fff3c4}
+.xnews{max-height:110px;overflow-y:auto}.xnews p{font-size:13px;border-bottom:1px dotted #d8cfb8;padding:1px 0}.xnews small{color:#5f7f7a}

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>동네치과 원장님</title>
+<meta name="claude:search" content="동네치과 원장님은 세로 화면으로 하는 픽셀 그래픽 치과 경영 게임의 시제품이에요. 위쪽 대기실 환자를 가운데 3×3 체어 칸(한 줄이 진료실 하나)으로 끌어다 놓으면 진료 막대가 저절로 차고, 진료비로 체어·진료실·직원을 키우며 월급·임대료·세금과 돌발 이벤트를 꾸려 가요. 게임 하루는 5분이고, 파헬벨 카논을 8비트로 편곡한 배경음과 직접 눌러 보는 안내가 있어요. 자리를 비워도 직원이 진료를 이어가 정산을 받아요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="stage"><canvas id="cv" aria-label="치과 화면: 위 3·2·1진료실, 아래 대기실, 맨 아래 하루 게이지"></canvas><div id="toast" role="status"></div></div>
+  <header id="top">
+    <button id="mbtn" data-act="stats" aria-label="게임 기록 보기"><div id="money">0원</div><div class="sub" id="stars">평판 0</div><div class="sub" id="bad" style="color:#ff9b90" hidden></div></button>
+    <button id="snd" class="sndb" aria-pressed="true">소리 켬</button><button id="spd" class="sndb sp" data-act="spd" aria-pressed="false">×1</button><button id="treset" class="sndb tb" data-act="reset" hidden><img class="ico" src="assets/v2/ui/hud/ico_reset.png" alt=""><span>처음부터<small>테스트</small></span></button><div class="r"><div class="sub" id="day">1일차</div><div class="sub" id="cap">방치 상한 2시간</div></div>
+  </header>
+  <section id="extra" aria-label="부가 콘텐츠"></section>
+  <div id="sheet" hidden>
+    <header><h2 id="stitle">진료실</h2><button class="btn ghost" data-act="close">닫기</button></header>
+    <div id="sbody"></div>
+  </div>
+  <nav>
+    <button data-tab="rooms" aria-pressed="false"><img class="ico" src="assets/v2/ui/hud/ico_rooms.png" alt="">진료실</button>
+    <button data-tab="staff" aria-pressed="false"><img class="ico" src="assets/v2/ui/hud/ico_staff.png" alt="">직원<span class="badge" id="nbadge" hidden>3</span></button>
+    <button data-tab="help" aria-pressed="false"><img class="ico" src="assets/v2/ui/hud/ico_help.png" alt="">도움말</button>
+  </nav>
+  <div id="coach" hidden><div id="cspot"></div><div id="cfing"></div><p id="ctip" role="status"></p><button id="cskip" data-act="tutskip">안내 건너뛰기</button></div>
+  <div id="modal" hidden><div id="mbox" role="dialog" aria-modal="true"></div></div>
+</div>
+<script src="js/01-data.js"></script>
+<script src="js/02-sound.js"></script>
+<script src="js/03-rules.js"></script>
+<script src="js/04-events.js"></script>
+<script src="js/05-save.js"></script>
+<script src="js/06-screen.js"></script>
+<script src="js/07-art.js"></script>
+<script src="js/08-draw.js"></script>
+<script src="js/09-tutorial.js"></script>
+<script src="js/10-input.js"></script>
+<script src="js/11-sheet.js"></script>
+<script src="js/14-extra.js"></script>
+<script src="js/15-xray.js"></script>
+<script src="js/12-main.js"></script>
+<script src="js/13-app.js"></script>
+</body>
+</html>
