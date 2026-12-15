@@ -192,7 +192,7 @@ function txt(s,x,y,css,col,align,max,stroke){
 // 19판: 대기 환자 머리 위 알약 옆에 질환 레벨 숫자(진료실3 연 뒤, 또는 레벨 2 이상일 때만)
 const DLB=[];
 function draw(){
-  DLB.length=0;scene();
+  DLB.length=0;b.clearRect(0,0,LW,LH);scene();// 23판 QA: 지도를 줄여 양옆이 빌 때 지난 그림 잔상이 남지 않게
   ctx.imageSmoothingEnabled=false;ctx.fillStyle=OL;ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(buf,typeof shakeX==='function'?Math.round(shakeX()*K/2):0,0,LW*K,LH*K);// 22판 3단계: ③④ 화면 흔들림(정수 도트)
   DLB.forEach(([x,y,l])=>txt(String(l),x,y,8.5,'#fff','center',8,OL));
   if(!deskLv())txt('접수',I(83),J(364),11,C.ink,'center',30,'#fff');

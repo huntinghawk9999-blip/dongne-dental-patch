@@ -1,21 +1,20 @@
 // 메뉴 시트·버튼·창
 // ---------- 시트와 버튼 ----------
-let tab=null;
+let tab=null,tswSel=null;// tswSel: 23.0.0 자리 바꾸기 첫 번째로 고른 직원
 function openSheet(t,ri){tab=t;if(t==='staff'){S.appSeen=true}if(t==='fac')S.facSeen=1;$('sheet').hidden=false;renderSheet();hqAuto();document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tab===t));if(ri>=0){const el=document.getElementById('room'+ri);el&&el.scrollIntoView({block:'start'})}}
 function closeSheet(){tab=null;$('sheet').hidden=true;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed','false'))}
 const B=(act,label,sub,dis,cls,hold)=>`<button class="btn ${cls||''}" data-act="${act}"${hold?' data-hold="1"':''}${dis?' disabled':''}>${label}${sub?'<small>'+sub+'</small>':''}</button>`;
 function roomsHTML(){
   return S.rooms.map((r,i)=>{
     if(!r.open)return `<div class="card" id="room${i}"><h3>진료실 ${i+1} <small>잠김</small></h3><p>평판 Lv ${ROOM_LV[i]}${ju(ROOM_LV[i],"이","가")} 되면 체어 1개로 시작하고, 오는 환자도 늘어요.</p><p class="muted">평판 Lv ${ROOM_LV[i]}${ju(ROOM_LV[i],"이","가")} 되면 저절로 열려요(지금 평판 Lv ${rlv()})</p></div>`;
-    const st=roomStaff(i),ar=addchRl(i);
+    const ar=addchRl(i);
     return `<div class="card" id="room${i}"><h3>진료실 ${i+1} <small>진료비 ×${repFee().toFixed(2)}(평판) · 체어 ${r.n}개</small></h3>
-    <p class="muted">배치: ${st.length?st.map(s=>ROLE[s.role].n+' '+s.name).join(', '):'없음'} · 할 수 있는 진료(배치된 직원 기준): ${canHTML(i,20)||'없음'}</p>
     ${r.ch.slice(0,r.n).map((c,ci)=>`<div class="staff"><div><span class="nm">체어 ${ci+1}</span> <span class="muted">${c.g}세대 · Lv ${cl(c)}/${pCap(c)} · 속도 ×${chMult(c).toFixed(1)} · 진료비 +${Math.round((seatX(c)-1)*100)}%</span></div>${B('cinfo:'+i+':'+ci,'체어 올리기',genOK(c)?'세대를 바꿀 수 있어요':'체어 창 열기',false,'alt')}</div>`).join('')}
     <div class="row" style="margin-top:8px">${B('addch:'+i,'체어 들이기',r.n>=3?'3개 모두 있어요':(r.n+1)+'번째 체어 · '+fmt(cost.addch(i))+(ar>1?' · 평판 Lv '+ar:''),r.n>=3||S.money<cost.addch(i)||rlv()<ar,'ghost')}</div></div>`;
-  }).join('')+unlockHTML()+'<p class="muted">체어 창에서 핸드피스를 올려요. 세대를 바꾸면 시트·무영등·카메라가 저절로 올라요. 올리기 버튼은 길게 누르면 연달아 사요. 진료실의 직원 한 팀이 그 줄의 체어를 모두 맡아요.</p>';
+  }).join('')+unlockHTML()+'<p class="muted">체어 창에서 핸드피스를 올려요. 세대를 바꾸면 시트·무영등·카메라가 저절로 올라요. 올리기 버튼은 길게 누르면 연달아 사요. 진료팀(페이원장 1·위생사 '+TEAM.hyg+'·조무사 '+TEAM.aide+')이 어느 진료실이든 빈 체어를 맡아요(팀당 동시에 '+TEAM.chairs+'개).</p>';
 }
 // 22판(원장님 결정 '의사 진료도 함께'): 배치된 의사·위생사가 각각 할 수 있는 진료(열린 질환만)를 나눠 보여요
-const canBy=(ri,t,ro)=>unl(t)&&skRoles(t).includes(ro)&&S.staff.some(s=>s.room===ri&&act1(s)&&hasR(s,ri,ro)&&skL(s,t)>0);
+const canBy=(ri,t,ro)=>unl(t)&&skRoles(t).includes(ro)&&S.staff.some(s=>act1(s)&&hasR(s,ri,ro)&&skL(s,t)>0);
 const canIco=(ri,ro,z,ci)=>Object.keys(TR).filter(t=>(ci==null||chairOK(ri,ci,t))&&canBy(ri,t,ro)).map(t=>'<span style="white-space:nowrap">'+icoN(t,z)+'</span>').join(' ');
 const canHTML=(ri,z,ci)=>{const d=canIco(ri,'doc',z,ci),h=canIco(ri,'hyg',z,ci);return d||h?'<b>의사</b> '+(d||'없음')+' · <b>위생사</b> '+(h||'없음'):''};
 // 22판 체어(chair-growth-v2-plan.md 3절): 핸드피스 줄만 단추, 보조 3종은 세대 따라 · 상한이면 [세대 바꾸기]
@@ -28,11 +27,6 @@ function chairInfo(ri,ci,up){const r=S.rooms[ri],c=r.ch[ci],p=c.p,L=pt(c).hp,cap
   const bt=!mx?B('cauto:'+ri+':'+ci,'돈 되는 만큼 올리기','핸드피스 · '+fmt(co)+'부터',S.money<co,'ghost'):nx?B('cgen:'+ri+':'+ci,(c.g+1)+'세대로 바꾸기',fmt(nx.c),!!why||S.money<nx.c,'ghost'):'';
   modal(`<h2>진료실 ${ri+1} · 체어 ${ci+1}</h2><p>${PIMG('badge'+c.g,16)} ${c.g}세대 · Lv ${L}/${cap} · 속도 ×${chMult(c).toFixed(2)}</p>${hp}${['seat','lit','cam'].map(sub).join('')}<p class="muted">${!nx?'마지막 세대예요':why||(c.g+1)+'세대로 바꾸면 핸드피스 상한이 Lv '+Math.min(PART.max,(c.g+1)*PART.per)+'로 올라요'}</p>${p?`<p>지금 진료 중: ${trName(p)} · ${STEPS[c.s].n} 단계</p>`:''}<div class="row">${B('mclose','닫기','',false,'ghost')}${bt}</div>`,()=>chairInfo(ri,ci,up))
 }
-// 11.4판(사용자 요청): 진료실을 누르면 직원 목록이 뜨고, 누른 직원을 이 진료실로 배치해요(이미 여기 있으면 대기로 빼요)
-function staffPick(ri){const r=S.rooms[ri],ss=S.staff.filter(s=>s.role!=='desk'&&!s.leave),cnt=ro=>roomStaff(ri).filter(s=>grp(s.role)===ro).length,lock=rlv()<AIDE.rl;
-  const row=s=>{const here=s.room===ri,full=!here&&roomFull(ri,s.role,s.id);return B('put:'+ri+':'+s.id,`<span class="tag ${s.role}">${ROLE[s.role].n}</span> ${s.name} <span class="muted">Lv ${s.lv}${s.temp?' · 대체 인력':''}</span>`,here?'여기서 근무 중 · 누르면 대기로 빼요':full?'자리가 꽉 찼어요':s.room>=0?'진료실 '+(s.room+1)+'에서 데려와요':'대기 중',full,here?'':'ghost')};
-  modal(`<h2>진료실 ${ri+1} 직원 배치</h2><p class="muted">체어 ${r.n}개 · 페이원장 ${cnt('doc')}/${roleCap(ri,'doc')} · 위생사 ${cnt('hyg')}/${roleCap(ri,'hyg')}(간호조무사 포함). 직원을 누르면 이 진료실로 와요.</p><div class="plist">${ss.length?ss.map(row).join(''):'<p>배치할 직원이 없어요. 직원 메뉴에서 채용해 주세요.</p>'}</div>
-  <div class="card"><h3>치과위생사 업무 맡기기 <small>${r.sw?'켜짐':'꺼짐'}</small></h3><p>간호조무사는 평소 '준비' 단계만 해요. 켜면 이 진료실 간호조무사가 검사·정리·스케일링 같은 위생사 단계도 해요. 위생사 없이 돌릴 수 있어 월급이 싸요.</p><p><b style="color:#a02a2a">위험(불법): 하루 적발 확률 약 ${(AIDE.catch*100).toFixed(1)}%, 0이 되지 않아요. 진료실 2가 열린 뒤부터 적발될 수 있어요. 첫 적발은 경고만, 그다음부터 이 진료실 간호조무사가 모두 그만두고 벌금(하루 평균 수입의 절반, 단계별 상한)과 평판 하락.</b></p>${B('sw:'+ri,r.sw?'끄기':'켜기',lock&&!r.sw?'평판 Lv '+AIDE.rl+'부터':'',lock&&!r.sw,r.sw?'':'ghost')}</div><div class="row">${B('mclose','닫기')}</div>`)}
 function unlockHTML(){
   const ok=c=>c?'<b style="color:#1e7a6e">✓</b>':'<b style="color:#a02a2a">·</b>';
   const rows=Object.keys(TR).map(t=>{const d=TR[t];
@@ -46,15 +40,15 @@ function staffHTML(){
     return `<div class="staff"><div><span class="tag ${a.role}">${ROLE[a.role].n}</span> ${nmSpan(a)} <span class="muted">${stIco('level','레벨')}${a.lv}</span>${a.st&&a.st.rare?` <b style="color:#c98a00">${a.st.rare==='all'?'고른 인재':'특기 인재'}</b>`:''}<br><small class="muted">월급 ${fmt(payOf(a))}</small>${statHTML(a)}${tkHTML(a)}</div>${B('hire:'+i,'채용',fmt(cost.hire(a)),S.money<cost.hire(a))}<div class="row" style="grid-column:1/-1">${B('drop:'+i,'돌려보내기','자리 비우기',false,'ghost')}</div></div>`}).join('')||'<p class="muted">지원자가 없어요. 구인 공고를 내면 지원자가 와요.</p>';
   const jr=S.jobRole||'any',RN={any:'전체',doc:'페이원장',hyg:'치과위생사',aide:'간호조무사',desk:'데스크'};
   const job=S.job?`<p><b>${JOB[S.job.k].n} 진행 중</b> · 남은 지원자 ${S.job.left}명 · 다음 지원자 ${hm(Math.max(0,S.job.next-Date.now()))} 뒤</p>${gemAceBtn()}`:`<div class="row">${Object.keys(RN).map(r=>B('jobrole:'+r,RN[r],r===jr?'선택됨':'',false,r===jr?'':'alt')).join('')}</div>`+Object.entries(JOB).filter(([k])=>k!=='gap'&&k!=='max').map(([k,j])=>{const c=jobCost(k),lock=rlv()<j.rl,full=S.apps.length>=JOB.max;return B('job:'+k,j.n,lock?'평판 Lv '+j.rl+'부터':full?'지원자 자리가 꽉 찼어요':'지원자 '+j.num+'명'+(j.up?' · 수준 +'+j.up:'')+' · '+fmt(c),lock||full||S.money<c)}).join('');
-  const list=S.staff.map(s=>{const where=s.leave?'육아휴직 중 · '+hm(Math.max(0,s.leave.until-Date.now()))+' 뒤 복귀':s.role==='desk'?(s.off?'대기 중 · 접수 데스크를 눌러 배치':'접수 데스크'):s.room>=0?'진료실 '+(s.room+1):'대기 중';
+  const list=S.staff.map(s=>{const where=s.leave?'육아휴직 중 · '+hm(Math.max(0,s.leave.until-Date.now()))+' 뒤 복귀':s.role==='desk'?(s.off?'대기 중 · 접수 데스크를 눌러 배치':'접수 데스크'):tmWhere(s);
     if(s.leave)return `<div class="staff"><div><span class="tag ${s.role}">${ROLE[s.role].n}</span> ${nmSpan(s)} <span class="muted">${stIco('level','레벨')}${s.lv} · ${where} · 휴직 중엔 내보낼 수 없어요</span></div><div></div></div>`;
     const tag=s.temp?' <span class="muted">(대체 인력)</span>':'';
     return `<div class="staff"><div><span class="tag ${s.role}">${ROLE[s.role].n}</span> ${nmSpan(s)}${tag} <span class="muted">${stIco('level','레벨')}${s.lv} · ${where}${s.temp?'':' · 월급 '+fmt(payOf(s))} · 근속 ${tenure(s)}일${s.temp?'':' · 성장까지 '+(GROW.every-tenure(s)%GROW.every)+'일'}${sulk(s)?' · 갈등으로 속도 -'+Math.round(sulk(s)*100)+'%':''}</span>${statHTML(s)}${tkHTML(s)}</div><div></div>
-    <div class="row" style="grid-column:1/-1">${s.temp?'':B('out:'+s.id,'내보내기','해고·권고사직',tutOn(),'ghost')}${s.temp||!s.tk?'':trainOn(s)?B('trad:'+s.id,S.noAds?'바로 연수 끝내기':'▶ 광고로 연수 끝내기','연수 중 · '+Math.ceil((s.train.until-Date.now())/60000)+'분 남음',adLeft()<=0,'gold')+B('gemtr:'+s.id,'보석으로 끝내기',gemP(gemTrCost(s)),false,gemCls(gemTrCost(s))):(trainList(s).length?B('train:'+s.id,'진료 연수','스킬 +1 · 자리 비움',tutOn(),'ghost'):'')}${s.temp?'':B('slv:'+s.id,'레벨업',s.lv>=MAX.slv?'최고 레벨':'속도 +12% · '+fmt(cost.slv(s)),s.lv>=MAX.slv||S.money<cost.slv(s),'',1)}</div></div>`}).join('');
+    <div class="row" style="grid-column:1/-1">${s.temp?'':B('out:'+s.id,'내보내기','해고·권고사직',tutOn(),'ghost')}${s.temp||!s.tk?'':trainOn(s)?B('trad:'+s.id,S.noAds?'바로 연수 끝내기':'▶ 광고로 연수 끝내기','연수 중 · '+Math.ceil((s.train.until-Date.now())/60000)+'분 남음',adLeft()<=0,'gold')+B('gemtr:'+s.id,'보석으로 끝내기',gemP(gemTrCost(s)),false,gemCls(gemTrCost(s))):(trainList(s).length?B('train:'+s.id,'진료 연수','스킬 +1 · 자리 비움',tutOn(),'ghost'):'')}${TEAM.swap&&!s.temp&&(s.role==='hyg'||s.role==='aide')&&S.staff.filter(o=>o.role===s.role&&!o.temp).length>1?B('tsw:'+s.id,tswSel===s.id?'바꿀 상대 고르는 중':'자리 바꾸기',tswSel===s.id?'다시 누르면 그만둬요':tswSel&&stf(tswSel)&&stf(tswSel).role===s.role?'여기와 바꾸기':'같은 직군과 팀 자리 바꾸기',false,'ghost'):''}${s.temp?'':B('slv:'+s.id,'레벨업',s.lv>=MAX.slv?'최고 레벨':'속도 +12% · '+fmt(cost.slv(s)),s.lv>=MAX.slv||S.money<cost.slv(s),'',1)}</div></div>`}).join('');
   const boss=`<div class="card"><h3>대표원장${stT().F?` <img src="assets/v2/study/misc/badge_doctor.png" width="16" height="16" alt="박사" style="width:16px;height:16px;image-rendering:pixelated;vertical-align:middle">`:""} <small>나</small></h3><p class="muted">병원 전체를 운영해요. 직원과 별도로 부원장을 영입하면 자리를 비운 동안에도 병원이 더 오래 자동으로 돌아가요.</p>${viceHTML()}</div>`;
   return boss+`<div class="card"><h3>구인 공고 ${hq('job')}</h3><p>돈을 내고 공고를 내면 지원자가 ${JOB.gap/1000}초마다 1명씩 와요. 직군을 고르면 그 직군만 와요. 지원자는 최대 ${JOB.max}명까지 기다려요.</p>${job}</div>
-  <div class="card"><h3>지원자 ${hq('hyg')} <small>${S.apps.length}/${JOB.max}명</small></h3><p class="muted">체력: 오후(하루 60% 뒤) 속도 감소를 줄임·자리 비운 동안 수익 · 멘탈: 그 진료실 대기 인내심 · 손재주: 스킬 경험치 배수·스킬 부족 감속 완화 · 정치력: 그 진료실 진료비</p>${apps}</div>
-  <div class="card"><h3>우리 직원 <small>${staffN()}명</small></h3><p>${dateTxt(dayNo())} · 다음 월급날 ${monOf(dayNo())+1}월 1일 · 한 달 월급 ${fmt(payroll().reduce((m,x)=>m+payOf(x),0))}${(S.owed||0)>0?' · <b>밀린 월급 '+fmt(S.owed)+'</b>':''} · 월 임대료·관리비 ${fmt(rentOf())} · 세금은 지난달 수입의 ${Math.round(SPEND.tax*100)}%${(S.dues||0)>0?' · <b>밀린 임대료·세금 '+fmt(S.dues)+'</b>':''}${S.decor?' · 인테리어 '+S.decor+'단계':''}</p><p class="muted">멘탈이 낮은 직원은 퇴사하거나 월급 인상을 요구하는 일이 잦아요. 진료실마다 체어 1개당 의사 1명, 의사 1명당 치과위생사 2명까지 둘 수 있어요. 의사는 대표원장(나)과 부원장(최대 ${VICE.num}명) 말고는 모두 페이원장이에요. 직원 카드의 내보내기로 해고나 권고사직을 할 수 있어요. 데스크 코디네이터는 접수·문진·수납을 맡아요. <b>배치는 화면의 진료실을 눌러서 직원을 골라요. 코디네이터는 대기실 왼쪽 접수 데스크를 눌러 배치해요.</b></p>${list}</div>`;
+  <div class="card"><h3>지원자 ${hq('hyg')} <small>${S.apps.length}/${JOB.max}명</small></h3><p class="muted">체력: 오후(하루 60% 뒤) 속도 감소를 줄임·자리 비운 동안 수익 · 멘탈: 치과 전체 대기 인내심 · 손재주: 스킬 경험치 배수·스킬 부족 감속 완화 · 정치력: 그 팀 진료비</p>${apps}</div>
+  <div class="card"><h3>우리 직원 <small>${staffN()}명</small></h3><p>${dateTxt(dayNo())} · 다음 월급날 ${monOf(dayNo())+1}월 1일 · 한 달 월급 ${fmt(payroll().reduce((m,x)=>m+payOf(x),0))}${(S.owed||0)>0?' · <b>밀린 월급 '+fmt(S.owed)+'</b>':''} · 월 임대료·관리비 ${fmt(rentOf())} · 세금은 지난달 수입의 ${Math.round(SPEND.tax*100)}%${(S.dues||0)>0?' · <b>밀린 임대료·세금 '+fmt(S.dues)+'</b>':''}${S.decor?' · 인테리어 '+S.decor+'단계':''}</p><p class="muted">멘탈이 낮은 직원은 퇴사하거나 월급 인상을 요구하는 일이 잦아요. 직원은 자동으로 진료팀(페이원장 1·위생사 ${TEAM.hyg}·조무사 ${TEAM.aide})에 들어가 어느 진료실이든 빈 체어를 맡아요. 인원 한도는 없지만 팀 자리를 넘는 지원 인력은 더할수록 효과가 줄어요. 의사는 대표원장(나)과 부원장(최대 ${VICE.num}명) 말고는 모두 페이원장이에요. 직원 카드의 내보내기로 해고나 권고사직을 할 수 있어요. 데스크 코디네이터는 접수·문진·수납을 맡아요. <b>코디네이터는 대기실 왼쪽 접수 데스크를 눌러 배치해요.</b></p>${teamLine()}<p class="muted">할 수 있는 진료(치과 전체): ${canHTML(0,20)||'없음'}</p>${list}</div>`;
 }
 function facHTML(){const dk=deskP(),dks=S.staff.filter(s=>s.role==='desk'),no='코디네이터를 배치해 주세요',ok=Math.round((1-lockShare())*100),okC=ok>=80?'#1e7a6e':ok>=50?'#c98a00':'#a02a2a',bd=S.bad||0;
   // 11.5판(사용자 요청): 코디네이터 배치는 접수 데스크 메뉴에서. 배치돼 있어야 시설 업그레이드와 효과가 켜져요
@@ -89,7 +83,7 @@ function renderSheet(){if(!tab)return;if(hold&&hold.el&&hold.el.isConnected){sof
 function spend(c){if(S.money<c){sfx('no');return false}S.money-=c;sfx('buy');return true}
 function act(a){
   const [k,v,w,x]=a.split(':'),n=+v;
-  if(k.startsWith('xr')){xrAct(k,n,w);return}if(k.startsWith('e2')){e2Act(k,n,w);return}if(k.startsWith('gem')){gemAct(k,n,w);return}if(k==='score'){modal(scoreHTML());return}if(k==='hq'){hqShow(v);return}if(k==='news'){newsShow();return}
+  if(k.startsWith('xr')){xrAct(k,n,w);return}if(k.startsWith('e2')){e2Act(k,n,w);return}if(k.startsWith('gem')){gemAct(k,n,w);return}if(k==='score'){modal(scoreHTML());return}if(k==='hq'){hqShow(v);return}if(k==='news'){newsShow();return}if(k==='upd'){updAct(v);return}
   if(k==='bug'||k==='errx'){bugAct(k,v);return}// 22판 제보(21-bug.js)
   if(k==='close')return closeSheet();
   if(k==='goal'){ngGo();return}
@@ -115,12 +109,9 @@ function act(a){
   else if(k==='job'){const j=JOB[v];if(!j||S.job)return;if(rlv()<j.rl){toast(j.n+ju(j.n,'은','는')+' 평판 Lv '+j.rl+'부터 할 수 있어요');sfx('no');return}if(S.apps.length>=JOB.max){toast('지원자 자리가 꽉 찼어요');sfx('no');return}const c=jobCost(v);if(spend(c)){S.job={k:v,role:S.jobRole||'any',left:j.num,next:Date.now()};sfx('buy');toast(j.n+ju(j.n,'을','를')+' 냈어요. 지원자가 '+JOB.gap/1000+'초마다 와요')}}
   else if(k==='jobrole'){S.jobRole=v}
   else if(k==='drop'){if(S.apps[n]){S.apps.splice(n,1)}}
-  else if(k==='hire'){const ap=S.apps[n];if(!ap)return;if(spend(cost.hire(ap))){const room=ap.role==='desk'?-1:S.rooms.findIndex((r,i)=>r.open&&!roomFull(i,ap.role));S.staff.push({id:++S.seq,role:ap.role,lv:ap.lv,name:ap.name,room,hired:Date.now(),st:{...ap.st},...(ap.tk?{tk:{...ap.tk}}:{}),...(ap.nm?{nm:ap.nm}:{}),...(ap.role==='desk'&&deskP()?{off:1}:{})});S.apps.splice(n,1);if(ap.nm){const s0=S;setTimeout(()=>{if(S===s0)gemGive(GEM.named,'네임드 첫 영입','named:'+ap.nm)},2300)};toast(ap.name+' '+ROLE[ap.role].n+ju(ROLE[ap.role].n,'을','를')+' 채용했어요'+(ap.role==='desk'?(S.staff[S.staff.length-1].off?' (대기 중 · 접수 데스크에서 바꿔 앉혀요)':''):(room>=0?' (진료실 '+(room+1)+')':' (대기 중)')))}}
-  else if(k==='put'){const s=S.staff.find(s=>s.id===+w);if(!s||s.leave||s.role==='desk'||!S.rooms[n].open)return;
-    if(s.room===n)s.room=-1;else if(roomFull(n,s.role,s.id)){sfx('no');toast('진료실 '+(n+1)+'에는 '+ROLE[s.role].n+' 자리가 없어요. 체어 1개당 의사 1명, 의사 1명당 위생사(간호조무사 포함) 2명까지예요');return}else s.room=n;
-    sfx('tap');save();tab&&renderSheet();return staffPick(n)}
-  else if(k==='sw'){const r=S.rooms[n];if(!r||!r.open)return;if(!r.sw&&rlv()<AIDE.rl){sfx('no');toast("'치과위생사 업무 맡기기'는 평판 Lv "+AIDE.rl+'부터예요');return}
-    r.sw=r.sw?0:1;sfx(r.sw?'alert':'tap');toast(r.sw?'진료실 '+(n+1)+' 간호조무사가 위생사 일도 해요. 적발 위험이 있어요':'진료실 '+(n+1)+' 간호조무사는 준비만 해요');save();tab&&renderSheet();return staffPick(n)}
+  else if(k==='hire'){const ap=S.apps[n];if(!ap)return;if(spend(cost.hire(ap))){S.staff.push({id:++S.seq,role:ap.role,lv:ap.lv,name:ap.name,hired:Date.now(),st:{...ap.st},...(ap.tk?{tk:{...ap.tk}}:{}),...(ap.nm?{nm:ap.nm}:{}),...(ap.role==='desk'&&deskP()?{off:1}:{})});S.apps.splice(n,1);if(ap.nm){const s0=S;setTimeout(()=>{if(S===s0)gemGive(GEM.named,'네임드 첫 영입','named:'+ap.nm)},2300)};toast(ap.name+' '+ROLE[ap.role].n+ju(ROLE[ap.role].n,'을','를')+' 채용했어요'+(ap.role==='desk'?(S.staff[S.staff.length-1].off?' (대기 중 · 접수 데스크에서 바꿔 앉혀요)':''):(teamFix(),' ('+tmWhere(S.staff[S.staff.length-1]).split(' · ')[0]+')')))}}// 23.0.0: 진료팀에 자동으로 들어가요
+  else if(k==='tsw'){const s=stf(n);if(!s)return;if(!tswSel||tswSel===n||!stf(tswSel)||stf(tswSel).role!==s.role){tswSel=tswSel===n?null:n;if(tswSel)toast('자리를 바꿀 같은 직군 직원을 눌러요')}
+    else{const o=stf(tswSel);tswSel=null;if(teamSwap(o.id,s.id)){sfx('tap');toast(o.name+ju(o.name,'과','와')+' '+s.name+' 자리를 바꿨어요')}else{sfx('no');toast('같은 팀끼리는 바꿀 수 없어요')}}}
   else if(k==='cpk'||k==='cex'||k==='cgo'){consAct(k,v);return}
   else if(k==='train'){const s=S.staff.find(s=>s.id===n);if(s)modal(trainHTML(s));return}
   else if(k==='trgo'){const s=S.staff.find(s=>s.id===n);if(!s||trainOn(s))return;const c=trainCost(s,w);if(c&&spend(c)){const to=skL(s,w)+1;s.train={t:w,lv:to,until:Date.now()+trMin(to)*60000};S.trN=(S.trN||0)+1;closeModal();toast(s.name+' '+TR[w].n+' 연수를 떠났어요('+trMin(to)+'분 · 그동안 자리 비움)')}}
@@ -135,7 +126,7 @@ function act(a){
   else if(k==='claim'){claim();leaveCheck();return}
   else if(k==='mkeep'||k==='mlet'||k==='mraise'||k==='mdeny'){const s=S.staff.find(x=>x.id===n);S.mevt=null;closeModal();if(s){
     if(k==='mkeep'){s.raise=(s.raise||1)*MENT.keep;s.grudge=0;toast(s.name+ju(s.name,'이','가')+' 남기로 했어요. 월급 '+fmt(payOf(s)))}
-    else if(k==='mlet'){S.staff=S.staff.filter(x=>x.id!==s.id);toast(s.name+ju(s.name,'이','가')+' 퇴사했어요'+(s.role!=='desk'&&s.room>=0?'. 진료실 '+(s.room+1)+'에 사람을 채워 주세요':''))}
+    else if(k==='mlet'){S.staff=S.staff.filter(x=>x.id!==s.id);toast(s.name+ju(s.name,'이','가')+' 퇴사했어요')}
     else if(k==='mraise'){s.raise=(s.raise||1)*MENT.ask;toast(s.name+' 월급이 '+fmt(payOf(s))+'이 됐어요')}
     else{s.grudge=Date.now()+MENT.grudgeDays*DAY;toast(s.name+ju(s.name,'이','가')+' 서운해해요. '+MENT.grudgeDays+'일 동안 퇴사 확률이 올라가요')}}}
   else if(k==='lvtemp'||k==='lvsolo'){leaveCover(n,k==='lvtemp');return}
@@ -147,8 +138,8 @@ function act(a){
   else if(k==='vlv'){const v=vicesA().find(x=>x.id===n)||vicesA()[0];if(v&&v.lv<VICE.max&&spend(viceCost(v)))v.lv++}
   else if(k==='mclose')return closeModal();
   else if(k==='nmpic'){const d=NAMED[v];if(!d)return;
-    const tks=d.tk?`<div style="display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin:6px 0">${Object.entries(d.tk).filter(([t])=>TR[t]).map(([t,l])=>`<span style="display:inline-flex;align-items:center;gap:2px"><img src="assets/v2/ui/skill/${t}.png" width="16" height="16" alt="${TR[t].n}" style="image-rendering:pixelated">${TR[t].n} Lv${l}</span>`).join('')}</div>`:'';
-    modal(`<div class="nmpic" style="text-align:center"><img src="assets/v2/named/portrait/${v}.jpg" width="160" height="200" alt="${d.n}" style="width:160px;height:auto;image-rendering:auto;border-radius:6px"><h2 style="margin:6px 0 4px">${d.n} <small class="muted">${ROLE[d.role].n}</small></h2><p>${d.intro}</p>${tks}<p><b>고유 효과: </b>${d.fx}</p></div><div class="row">${B('mclose','닫기')}</div>`);return}
+    const tks=d.tk||NSK[v]?`<div style="display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin:6px 0">${(x=>uqIco(x,'nm'+v)+Object.keys(x.tk).filter(t=>TR[t]).map(t=>tkIco(x,t,'nm'+v)).join(''))({nm:v,tk:d.tk||{}})}</div>`:'';
+    modal(`<div class="nmpic" style="text-align:center"><img src="assets/v2/named/portrait_v3/${v}.jpg" width="160" height="200" alt="${d.n}" style="width:160px;height:auto;image-rendering:auto;border-radius:6px"><h2 style="margin:6px 0 4px">${d.n} <small class="muted">${ROLE[d.role].n}</small></h2><p>${d.intro}</p>${tks}<p><b>고유 효과: </b>${d.fx}</p></div><div class="row">${B('mclose','닫기')}</div>`);return}
   else if(k==='away'){sendAway(n);closeModal();sel=null;return}
   else if(k==='doreset'){if(!TEST)return;try{localStorage.removeItem(KEY)}catch(e){}
     // 21.0.x 테스터 ①: 직전 판 알림·늦게 주는 보석 타이머를 지워요
@@ -158,7 +149,7 @@ function act(a){
   else if(k==='help'){tab==='help'?closeSheet():openSheet('help');return}// 22판 P8: 위쪽 ?
   else if(k==='stats')return modal(statsHTML(),()=>modal(statsHTML()));// 22판 QA: 열린 동안 숫자만 1초마다 갱신(morph)
   else if(k==='repbuy'){const stO=!$('modal').hidden&&!!$('mbox').querySelector('[data-act="repbuy"]'),l=rlv(),m0=MULTI.max(tier());if(REP[l]==null)return;
-    {const ro=roomNext(l+1);if(ro&&w!=='1'){modal(`<h2>평판 Lv ${l+1} 올리기</h2><p><b>이번에 올리면 진료실 ${ro+1}${ju(ro+1,'이','가')} 열려요.</b>${ro===2?' 진료실 3이 열리면 그날부터 환자 질환 레벨이 평판에 따라 오르기 시작해요.':' 열린 뒤 진료실을 눌러 직원을 배치해 주세요.'}</p><div class="row">${B('repbuy:0:1','올리기',fmt(repCost()),S.money<repCost())}${B('mclose','나중에','',false,'ghost')}</div>`);return}closeModal()}
+    {const ro=roomNext(l+1);if(ro&&w!=='1'){modal(`<h2>평판 Lv ${l+1} 올리기</h2><p><b>이번에 올리면 진료실 ${ro+1}${ju(ro+1,'이','가')} 열려요.</b>${ro===2?' 진료실 3이 열리면 그날부터 환자 질환 레벨이 평판에 따라 오르기 시작해요.':' 열리면 진료팀이 알아서 맡아요.'}</p><div class="row">${B('repbuy:0:1','올리기',fmt(repCost()),S.money<repCost())}${B('mclose','나중에','',false,'ghost')}</div>`);return}closeModal()}
     if(!spend(repCost()))return;S.repGain=(S.repGain||0)+REP[l]-S.stars;S.stars=S.best=REP[l];feel(4,{snd:'up'});roomAuto();if(rlv()>=5)tip('rep5');const m1=MULTI.max(tier());toast(m1>m0?`평판 Lv ${rlv()} · 이제 치료 ${m1}개 받는 환자도 와요`:'평판 레벨 업! 이제 Lv '+rlv()+ju(rlv(),'이에요','예요'));if(stO)return modal(statsHTML(),()=>modal(statsHTML()))}
   else if(k==='snd'){setSound(!snd.on);renderSheet();return}
   else if(k==='spd'){if(S.noAds){S.fast=!fastOn();sfx('tap');save();return}return modal(spdHTML(),()=>modal(spdHTML()))}
@@ -251,15 +242,42 @@ function statHTML(x){
     it('dex','손재주',sk,'경험치 ×'+(1+STATX.skXp*(sk-3)).toFixed(2))+
     it('politics','정치력',po,'진료비 '+sg(pN))+'</span>';
 }
-const SK_IC=new Set(['scale','flu','cav','ext','gum','endo','wis','crown','bridge','implant','ortho','bone','sinus']);
+// 23판 스킬 아이콘(기획 4절): 24px 틀(종류별 모양·색) + 등급 테두리 + 레벨 점 5개. 누르면 반투명 설명창(이름·효과 숫자·조건 3줄)
+const skEsc=x=>String(x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+// o: {kind, c(틀 색), g(등급), lv(점), ace, img:{src,w,h}, tip:[3줄], key}
+function skIco(o){const K=SKI.kind[o.kind],sh=K.sh,c=o.c||K.c,gc=SKI.gcol[o.g]||'',im=o.img,
+    px=v=>Math.floor((20-v)/2)+'px';
+  const pic=`<img src="${im.src}" width="${im.w}" height="${im.h}" alt="" style="position:absolute;left:${px(im.w)};top:${px(im.h)};width:${im.w}px;height:${im.h}px;max-width:none;image-rendering:pixelated">`;
+  // 틀: 아트(흰 회색 틀)를 색으로 곱해 칠하고 틀 모양으로 잘라요(CSS multiply+mask, 1:1이라 도트 그대로). 아트가 없으면 CSS 모양 틀
+  const F=SKI.frame&&SKI.frame(sh),fr=F?`<span class="skfa" style="background:url(${F}),${c};background-blend-mode:multiply;-webkit-mask-image:url(${F});mask-image:url(${F})"></span>`:'',
+    base=F?'':`<span class="skf sh-${sh}" style="background:${c}"></span>`;
+  const gr=o.g>=2?(SKI.grade?`<img src="${SKI.grade(o.g)}" width="26" height="26" alt="" class="skgi">`:`<span class="skg sh-${sh}" style="background:${gc}"></span>`+(o.g>=3?'<i class="skspk"></i>':'')):'';
+  let dots='';if(o.lv){const L=o.lv,D=SKI.dot;for(let i=0;i<5;i++){const k=i<L-5?'g':i<L?'w':'0';dots+=D&&k!=='0'?`<img src="${D[k]}" width="3" height="3" alt="" class="d${k}">`:`<i class="d${k}"></i>`}dots=`<span class="skdots">${dots}</span>`}
+  const ace=o.ace?`<img src="assets/v2/ui/stat/special.png" width="10" height="12" alt="특기" class="skace">`:'';
+  return `<span class="ski" role="button" tabindex="0" aria-label="${skEsc(o.tip[0])}" data-ski="${skEsc(o.key)}" data-tip="${skEsc(o.tip.join('|'))}">${gr}${base}<span class="skin sh-${sh}">${pic}</span>${fr}${dots}${ace}</span>`}
+// 진료 스킬 설명 3줄: 이름·레벨 / 난이도별 속도(숫자) / 조건
+function tkTip(s,t){const L=s.tk[t],g=x=>{const f=SKL.gapSpd[String(Math.max(-3,x))];return x>0?Math.min(1,f+STATX.skGap*(sv(s,'sk')-3)):f},m=maxDL(t),n=L+SKL.gapNo,
+    f2=x=>'×'+g(x).toFixed(2),ws=skRoles(t).map(r=>r==='doc'?'의사':'위생사').join('·');
+  const l2=`난이도 ${Math.min(L,m)}까지 속도 ${f2(0)}~${f2(-3)}`+(L<m?` · ${L+1}${ju(L+1,"은","는")} ${f2(1)}`+(L+2<=m?` · ${L+2}${ju(L+2,"은","는")} ${f2(2)}`:''):'');
+  return [`${TR[t].n} Lv${L}${s.tk._ace===t?' · 특기':''}`,l2,`${ws}가 이 진료를 맡을 때`+(n<=m?` · 난이도 ${n}부터는 못 해요`:'')]}
+const uqTip=id=>{const u=NSK[id];return [`${u.n} · 고유 스킬(${SKI.kind[u.k].n})`,u.ef,u.if]};
+const uqIco=(x,key)=>{const u=NSK[x.nm];return u?skIco({kind:u.k,g:gradeOf(x),img:{src:SKI.uq.src(u.k),w:SKI.uq.w,h:SKI.uq.h},tip:uqTip(x.nm),key:key+':uq'}):''};
+const tkIco=(s,t,key)=>skIco({kind:'tr',c:SKI.tier[TR[t].tier-1],g:1,lv:s.tk[t],ace:s.tk._ace===t,img:{src:SKI.tr.src(t),w:SKI.tr.w,h:SKI.tr.h},tip:tkTip(s,t),key:key+':'+t});
 // 19판 진료스킬 표시·진료 연수(기획 4-2). 연수: 질환 하나 +1(새로 배우면 기본값×2), 비용 기본값×1.7^현재Lv, 목표 레벨당 2분 자리 비움, 광고로 즉시 끝
-function tkHTML(s){if(!s.tk)return '';const ks=Object.keys(s.tk).filter(t=>TR[t]).sort((a,b)=>TR[a].tier-TR[b].tier);
+function tkHTML(s){const key=s.id!=null?'s'+s.id:'a'+(s.name||'')+(s.nm||''),uq=s.nm?uqIco(s,key):'';if(!s.tk&&!uq)return '';const ks=Object.keys(s.tk||{}).filter(t=>TR[t]).sort((a,b)=>TR[a].tier-TR[b].tier);
   const tr=trainOn(s)?`<br><small class="muted">연수 중: ${TR[s.train.t].n} Lv${s.train.lv}</small>`:'';
-  const item=t=>{const ic=SK_IC.has(t)?`<img src="assets/v2/ui/skill/${t}.png" alt="${TR[t].n}" style="width:12px;height:12px;image-rendering:pixelated;display:block">`:`<span>${TR[t].n}</span>`;
-    const ace=s.tk._ace===t?`<img src="assets/v2/ui/stat/special.png" width="10" height="10" alt="특기" style="image-rendering:pixelated;margin-left:1px">`:'';
-    return `<span title="${TR[t].n} Lv${s.tk[t]}" style="position:relative;display:inline-flex;align-items:center;padding:0 5px 2px 0">${ic}<b style="position:absolute;right:0;bottom:0;font-size:9px;line-height:1;background:rgba(255,255,255,.85);padding:0 1px;border-radius:2px">${s.tk[t]}</b>${ace}</span>`};
-  const body=ks.length?ks.slice(0,6).map(item).join('')+(ks.length>6?`<small class="muted">+${ks.length-6}</small>`:''):'<small class="muted">없음</small>';
-  return `<div style="display:flex;align-items:center;flex-wrap:wrap;gap:3px;margin-top:3px">${body}</div>${tr}`}
+  const body=uq+(ks.length?ks.map(t=>tkIco(s,t,key)).join(''):(s.tk?'<small class="muted">진료 스킬 없음</small>':''));
+  return `<div class="skrow">${body}</div>${tr}`}
+// 설명창: 하나만, 아이콘 옆(오른쪽, 화면 끝이면 왼쪽), 바깥·같은 아이콘 다시 누르면 닫혀요. 마우스·터치 모두 pointerdown
+let skOpen='';
+function skTipClose(){const b=$('skt');if(b)b.hidden=true;skOpen=''}
+function skTipShow(el){const k=el.dataset.ski;if(skOpen===k){skTipClose();return}const b=$('skt');if(!b)return;
+  const L=String(el.dataset.tip).split('|'),e=skEsc;b.innerHTML=`<b>${e(L[0])}</b><br>${e(L[1]||'')}<br><small>${e(L[2]||'')}</small>`;b.hidden=false;skOpen=k;
+  const r=el.getBoundingClientRect(),W=(typeof innerWidth==='number'?innerWidth:390),H=(typeof innerHeight==='number'?innerHeight:700),w=b.offsetWidth||200,h=b.offsetHeight||54;
+  let x=r.left+r.width+6,side='r';if(x+w>W-4){x=r.left-6-w;side='l'}x=Math.max(4,x);const y=Math.max(4,Math.min(H-h-4,r.top+r.height/2-h/2));
+  b.className='sk'+side;b.style.left=Math.round(x)+'px';b.style.top=Math.round(y)+'px';b.style.setProperty&&b.style.setProperty('--ty',Math.round(r.top+r.height/2-y)+'px')}
+const skDown=e=>{const t=e.target,q=t&&t.closest?t.closest('.ski'):null;if(q){skTipShow(q);return}if(skOpen&&!(t&&t.closest&&t.closest('#skt')))skTipClose()};
+if(typeof document!=='undefined'&&document.addEventListener){document.addEventListener('pointerdown',skDown,true);document.addEventListener('scroll',()=>{if(skOpen)skTipClose()},true)}
 const trainCost=(s,t)=>{if(!TR[t])return 0;const sl=skL(s,t);if(sl>=SKL.max)return 0;const b=SKL.train[TR[t].tier-1];return Math.round(b*Math.pow(SKL.trainMul,sl)*(sl?1:SKL.learnX)*(1-stV('trC'))/1000)*1000};
 // 19판(K1): 올릴 질환이 없으면(전부 최고) 연수 버튼을 숨겨요
 const trainList=s=>{const ro=s.role==='doc'?'doc':'hyg';return Object.keys(TR).filter(t=>unl(t)&&skRoles(t).includes(ro)&&skL(s,t)<SKL.max)};

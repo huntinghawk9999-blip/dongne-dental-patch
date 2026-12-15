@@ -3,10 +3,11 @@ const HICO=n=>'<img class="ico" src="assets/v2/ui/hud/ico_'+n+'.png" alt="">';
 // 정보줄·반복·시작
 // ---------- 정보줄과 반복 ----------
 function hud(){
-  const sb=$('snd');if(sb){const l=snd.on?'소리 켬':'소리 끔';if(sb.dataset.l!==l){sb.dataset.l=l;sb.innerHTML=HICO(snd.on?'sound_on':'sound_off')+l;sb.setAttribute('aria-pressed',snd.on)}}
+  const sb=$('snd');if(sb){const l=snd.on?'소리 켬':'소리 끔';if(sb.dataset.l!==l){sb.dataset.l=l;sb.innerHTML=HICO(snd.on?'sound_on':'sound_off')+'<span class="wl">'+l+'</span>';sb.setAttribute('aria-label',l);sb.setAttribute('aria-pressed',snd.on)}}
   const pb=$('spd');if(pb){const on=fastOn(),l=on?'×2'+(S.noAds?'':' '+mmss(S.boost-Date.now())):'×1';if(pb.dataset.l!==l){pb.dataset.l=l;pb.innerHTML=HICO(on?'speed2':'speed1')+l;pb.setAttribute('aria-pressed',on)}}
   $('money').textContent=fmt(S.money);const ge=$('gem');if(ge){const g=gemFmt(S.gem||0);if(ge.textContent!==g)ge.textContent=g}
-  const l=rlv(),nx=REP[l];const pr=promoOn();$('stars').textContent='평판 Lv '+l+' · '+(nx!=null?'▲눌러 올리기 '+fmt(repCost()):'최고 레벨')+(pr?' · '+PROMO[pr.k].n+' +'+Math.round(PROMO[pr.k].x*promoN(pr)*100)+'%':'');
+  const l=rlv(),nx=REP[l];const pr=promoOn();{const pt=pr?' · '+PROMO[pr.k].n+' +'+Math.round(PROMO[pr.k].x*promoN(pr)*100)+'%':'';$('stars').textContent='평판 Lv '+l+' · '+(nx!=null?'▲눌러 올리기 '+fmt(repCost()):'최고 레벨')+pt;
+   const s2=$('stars2');if(s2)s2.textContent='Lv '+l+' · '+(nx!=null?'▲'+fmt(repCost()):'최고')+pt}// 23판: 좁은 틀(440px 이하)은 짧은 글(#stars2)로 HUD 2줄 유지
   const bd=$('bad');if(bd){const b=S.bad||0;bd.hidden=b<=0;if(b>0)bd.textContent='나쁜 소문 ×'+b.toFixed(1)+' ('+Math.ceil(BAD.sec-(S.badT||0))+'초)'}
   $('day').textContent=dateTxt(dayNo())+' · 진료 '+S.served.toLocaleString('ko-KR')+'명';$('cap').textContent='방치 상한 '+offTxt();
   if(typeof scoreHud==='function')scoreHud();if(typeof ngHud==='function')ngHud();
@@ -30,7 +31,7 @@ function loop(now){
   const gap=now-last;last=now;
   if(gap>30000&&!S.intro)settle(gap);// 22판: 첫 30초 체험에도 시계는 돌아요
   const dt=Math.min(gap/1000,.25);
-  if(!S.intro&&!S.pending){tick(dt*gameX());obTick(dt);tutCheck()}exTick();gemTick();mTick();newsTick();
+  if(!S.intro&&!S.pending){tick(dt*gameX());obTick(dt);tutCheck()}exTick();gemTick();mTick();newsTick();updTick();inTick(now);
   adCheck();
   tutUI();
   draw();hud();
@@ -42,7 +43,8 @@ function loop(now){
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(ac){document.hidden?ac.suspend():snd.on&&ac.resume()}if(document.hidden){hiddenAt=Date.now();save();cloudSave(true)}else if(hiddenAt){const g=Date.now()-hiddenAt;hiddenAt=0;last=performance.now();if(!S.intro)settle(g)}});
 addEventListener('pagehide',()=>save());
-new ResizeObserver(resize).observe($('stage'));resize();
-S.intro=false;settle(Date.now()-S.savedAt);if(S.pending)showSettle();// 22판 P2: 시작 창 없이 바로 치과
-requestAnimationFrame(loop);
+{const ro=new ResizeObserver(()=>resize());['stage','app','top','goal','updn','extra'].forEach(id=>{const e=$(id);if(e)ro.observe(e)})}resize();// 23판: HUD·목표 줄·새 판 알림 높이가 바뀌면 지도 높이를 다시 맞춰요
+S.intro=false;settle(Date.now()-S.savedAt);if(S.pending)showSettle();inStart();// 22판 P2: 시작 창 없이 바로 치과 · 23판: 인트로 → (처음 한 번) 대표원장 고르기
+// 23판: 뒤 스크립트(13-app.js VER 등)가 다 읽힌 뒤 돌려요. 먼저 돌면 'VER is not defined'로 오류 알림이 떠요
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>requestAnimationFrame(loop));else requestAnimationFrame(loop);
 cloudInit();

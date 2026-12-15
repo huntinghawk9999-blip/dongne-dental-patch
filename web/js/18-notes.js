@@ -17,6 +17,6 @@ function newsShow(){const n=newsNote();
     :`<h2>새 소식</h2><p class="muted">이번 판 소식을 찾지 못했어요.</p><div class="row">${B('mclose','닫기','',false,'ghost')}</div>`)}
 // 판이 바뀐 뒤 처음 켤 때 한 번 띄워요. 새 게임은 첫 화면 전에 띄우지 않고 본 걸로 해요
 function newsTick(){if(S.seenVer===VER)return;
-  if(S.intro||S.seenVer==='new'){S.seenVer=VER;return}// 새 게임(fresh)은 'new'로 시작
+  if(S.intro)return;if(S.seenVer==='new'){S.seenVer=VER;return}// 새 게임(fresh)은 'new'로 시작. 인트로·원장 고르기 동안은 기다려요
   if(tutOn()||S.pending||!$('modal').hidden)return;
   S.seenVer=VER;save();const n=newsNote();if(n&&n.ver===VER)newsShow()}

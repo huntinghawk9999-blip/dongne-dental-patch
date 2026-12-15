@@ -14,8 +14,10 @@ const ulOn=k=>!S.ul||!!(S.ul.all||S.ul[k]);
 const obOn=()=>!!S.ob;
 // 새 기능 열기: 옛 저장(S.ulOld)은 첫 한 번 조용히 열어요
 let ulT=0;
-function ulTick(){if(!S.ul||S.ul.all)return;const n=Date.now();if(n-ulT<500)return;ulT=n;const q=S.ulOld;
-  for(const k in ULC)if(!S.ul[k]&&ULC[k]()){S.ul[k]=1;if(!q&&UL[k])tip('nf:'+k)}if(q)delete S.ulOld}
+// 23판: S.ulK = 이 저장이 아는 기능 목록. 판올림으로 새로 생긴 기능이 처음 볼 때 이미 조건을 채웠으면(옛 저장이 이미 가진 기능) 알림 없이 열어요
+function ulTick(){if(!S.ul||S.ul.all)return;const n=Date.now();if(n-ulT<500)return;ulT=n;const q=S.ulOld,kn=S.ulK;
+  for(const k in ULC)if(!S.ul[k]&&ULC[k]()){S.ul[k]=1;if(!q&&UL[k]&&!(kn&&!kn.includes(k)))tip('nf:'+k)}if(q)delete S.ulOld;
+  if(!kn||kn.length!==Object.keys(ULC).length)S.ulK=Object.keys(ULC)}
 // ── 30초 대본(실제 초). 손가락만, 글은 평판 한 줄
 function obTick(dt){const o=S.ob;if(!o)return;const t=o.t=(o.t||0)+dt;
   if(!o.p0){o.p0=1;if(!S.queue.length&&!anyBusy())spawn();S.arrT=OB.p2}// 0초 첫 환자, 6초 둘째 환자
@@ -48,3 +50,39 @@ function obTg(){const o=S.ob;
   if(sel)return {L:freeCell()};
   let L=null;if(!obIdle())S.rooms.forEach((r,ri)=>r.ch.slice(0,r.n).forEach((c,ci)=>{if(!L&&c.p&&!(c.walk>0))L=cell(ri,ci)}));if(L)return {L,tap:1};// 손 놓으면 톡톡은 건너뛰어요
   return S.queue.length?{L:seatRect(0)}:null}
+// 23판 인트로 → 대표원장 고르기 → 30초 체험(docs/intro-plan.md). 새 게임: 인트로 전체(마지막 6프레임 반복, 탭하면 넘어감).
+// 다음부터: 짧은 인트로(4컷 f54~f63 한 번, 탭하면 건너뜀). 옛 저장: 짧은 인트로 뒤 고르기 한 번. 고르는 동안·인트로 동안은 S.intro로 게임이 멈춰요
+const INTRO={n:64,loop:58,short:54,ms:i=>i<36?80:i<42?83:i===42?600:i<47?83:i===47?166:i<54?100:i<58?83:300,
+  // 프레임 k=[기준 프레임,x,y]: 기준(-1=빈 판) 위에 fNN.webp(무손실, 바뀐 칸만 잘라 투명 처리)를 (x,y)에 덮어요. [j]만 있으면 j와 같은 그림(파일 없음). f54부터는 f54 이후만 기준으로 써요(짧은 인트로)
+  d:[[-1,0,0],[-1,0,0],[-1,0,0],[-1,0,0],[-1,0,0],[-1,0,0],[5,0,18],[6,0,359],[7,0,258],[8,5,18],[9,16,359],[10,26,359],[7,0,18],[12,46,359],[13,57,359],[14,20,18],[15,77,258],[16,88,359],[17,21,18],[18,108,359],[19,93,258],[20,22,18],[21,139,359],[22,149,359],[17,21,18],[24,170,359],[25,180,359],[26,24,18],[27,93,258],[28,211,359],[29,25,18],[30,232,379],[31,93,258],[32,26,18],[33],[33],[-1,0,0],[-1,0,0],[-1,0,0],[-1,0,0],[-1,0,0],[-1,0,0],[41],[41,15,177],[41],[41,15,177],[41,15,177],[41,15,177],[47,43,173],[47,41,171],[47,40,171],[48],[49],[50],[-1,0,0],[54,0,0],[54,0,0],[54,0,0],[57,115,321],[57,115,323],[58],[59],[58],[59]]};
+const DIRL={m:'드릴 소리보다 웃음소리가 큰 치과를 만들 거예요!',f:'충치엔 단호하게, 환자에겐 다정하게. 그게 제 원칙이에요.'};
+const IN={m:null,full:false,f:0,t:0,last:0,pick:null,el:null,cv:null,im:[],c:[],dr:-1};
+function inStart(){IN.full=!S.dir&&!!S.ob&&!S.served&&!S.introSeen;IN.m='intro';IN.f=IN.full?0:INTRO.short;IN.t=0;IN.last=0;IN.pick=null;IN.dr=-1;S.intro=true;inLoad(IN.f);inDom()}
+// 앞 프레임부터 셋씩 차례로 받아요(전부 기다리지 않고, 받은 데까지 재생)
+function inLoad(a){if(typeof Image!=='function')return;let i=a;const nx=()=>{while(i<INTRO.n&&INTRO.d[i].length<3)i++;if(i>=INTRO.n)return;const k=i++,m=new Image();IN.im[k]=m;m.onload=m.onerror=nx;m.src='assets/v2/intro/f'+String(k).padStart(2,'0')+'.webp'};nx();nx();nx()}
+// 프레임 k를 다 맞춘 캔버스(기준이 아직이면 null). 같은 그림은 캔버스를 같이 써요
+function inComp(k){if(IN.c[k])return IN.c[k];const [j,x,y]=INTRO.d[k];if(x==null)return IN.c[k]=inComp(j);
+  const m=IN.im[k];if(!m||!m.complete||!m.naturalWidth)return null;const b=j<0?null:inComp(j);if(j>=0&&!b)return null;
+  const c=document.createElement('canvas');c.width=260;c.height=390;const g=c.getContext&&c.getContext('2d');if(!g)return null;
+  g.imageSmoothingEnabled=false;if(b)g.drawImage(b,0,0);g.drawImage(m,x,y);IN.im[k]=null;return IN.c[k]=c}
+const inReady=k=>typeof Image!=='function'||!!inComp(k);
+function inTick(now){if(!IN.m)return;if(!S.intro)return inClose();if(IN.m!=='intro')return;
+  if(!inReady(IN.f)||!IN.last){IN.last=now;return}if(IN.dr!==IN.f)inDraw();IN.t+=now-IN.last;IN.last=now;
+  while(IN.t>=INTRO.ms(IN.f)){let n=IN.f+1;if(n>=INTRO.n){if(!IN.full)return inEnd();n=INTRO.loop}
+    if(!inReady(n)){IN.t=INTRO.ms(IN.f);break}IN.t-=INTRO.ms(IN.f);IN.f=n;inDraw()}}
+function inDraw(){IN.dr=IN.f;const c=IN.cv,m=IN.c[IN.f];if(!c||!c.getContext||!m)return;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(m,0,0)}
+function inTap(){if(IN.m==='intro')inEnd()}
+function inEnd(){if(!S.dir){IN.m='sel';inDom()}else inClose()}
+function inClose(){IN.m=null;if(IN.el&&IN.el.remove)IN.el.remove();IN.el=IN.cv=null;IN.im=[];IN.c=[];S.intro=false;save()}
+function dirPick(k){if(IN.m!=='sel'||!DIRL[k])return;IN.pick=k;const e=IN.el;if(!e||!e.querySelectorAll)return;
+  e.querySelectorAll('.dc').forEach(b=>{b.classList.toggle('on',b.dataset.d===k);b.setAttribute('aria-pressed',b.dataset.d===k)});e.querySelector('.dgo').disabled=false}
+function dirGo(){if(IN.m!=='sel'||!IN.pick)return;S.dir=IN.pick;S.introSeen=1;if(S.ob&&!S.served){S.ob.t=0;S.start=Date.now()}inClose()}// 30초 체험·하루 시계는 이 단추부터
+// 그림은 1배 원판을 기기 픽셀 정수 배율로만 키워요(줄이지 않음)
+function inFit(){const c=IN.cv;if(!c||!c.style)return;const d=devicePixelRatio||1,s=Math.max(1,Math.floor(Math.min((innerWidth||260)*d/260,(innerHeight||390)*d/390)));c.style.width=260*s/d+'px';c.style.height=390*s/d+'px'}
+function inDom(){const b=document.body;if(!b||!b.appendChild)return;let e=IN.el;
+  if(!e){e=IN.el=document.createElement('div');e.id='intro';b.appendChild(e);e.addEventListener('click',inClick)}
+  if(IN.m==='intro'){e.className='in';e.setAttribute('aria-label','인트로. 누르면 넘어가요');e.innerHTML='<canvas width="260" height="390"></canvas>';IN.cv=e.firstChild;inFit();return}
+  e.className='sel';e.setAttribute('aria-label','대표원장 고르기');IN.cv=null;
+  e.innerHTML=`<p class="dh">대표원장을 골라 주세요</p><div class="dp">${['m','f'].map(k=>`<button class="dc" data-d="${k}" aria-pressed="false"><img src="assets/v2/illust/director_${k}.webp" width="400" height="600" alt="${k==='m'?'남자':'여자'} 대표원장"><span>${DIRL[k]}</span></button>`).join('')}</div><button class="btn dgo" disabled>이 원장으로 시작</button>`}
+function inClick(ev){if(IN.m==='intro')return inTap();const t=ev.target,c=t.closest&&t.closest('[data-d]');if(c)dirPick(c.dataset.d);else if(t.closest&&t.closest('.dgo'))dirGo()}
+if(typeof addEventListener==='function')addEventListener('resize',inFit);

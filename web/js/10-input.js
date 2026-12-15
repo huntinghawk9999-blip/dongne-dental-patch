@@ -28,7 +28,7 @@ cv.addEventListener('pointerdown',e=>{
   const r=S.rooms[h.ri];
   if(!r.open){if(ulOn('r2'))askOpen(h.ri);return}
   if(sel){tryAssign(sel,h.ri,h.zone==='cell'?h.ci:null);sel=null;return}
-  if(h.zone==='head'){h.btn?ulOn('rooms')&&openSheet('rooms',h.ri):staffPick(h.ri);return}// 18판: 왼쪽 복도 '관리' 버튼은 진료실 메뉴, 나머지 복도는 직원 배치
+  if(h.zone==='head'){ulOn('rooms')&&openSheet('rooms',h.ri);return}// 23.0.0: 직원 배치 창이 없어져 진료실 머리는 진료실 메뉴만 열어요
   if(h.ci>=r.n){if(ulOn('rooms'))askChair(h.ri);return}
   if(typeof spkTap==='function'&&spkTap(h.ri,h.ci))return;// 20판 반짝 치아
   {const cp=r.ch[h.ci]&&r.ch[h.ci].p;if(cp&&cp.cx&&cp.cx.card){exFocus(h.ri,h.ci);return}}// 18판: 상담 말풍선 체어 → 대기 카드로

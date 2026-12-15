@@ -23,8 +23,14 @@ function resize(){
   if(!(w>0))return;// 22.0.0 QA: 숨겨졌거나 아직 배치 전(너비 0)이면 이전 크기 그대로 둬요(LW=0이면 그리기가 멈춰요)
   // 18판: 화면 높이는 건물+하루 게이지만큼만(위로 붙임). 남는 자리는 아래 부가 콘텐츠 창(#extra)이 써요
   // 18판: 배율을 정수로 반올림하면 양옆이 비거나 잘려서, 건물 폭(BW)이 화면 폭에 꼭 맞게 배율을 잡아요
-  {const need=Math.ceil((BH+28)*w/BW)+'px';if(st.style.height!==need)st.style.height=need;
-   const ex=$('extra'),ap=$('app'),nv=document.querySelector&&document.querySelector('nav');if(ex&&ap&&nv){const left=ap.clientHeight-$('top').offsetHeight-nv.offsetHeight-parseInt(need);ex.hidden=left<60}}
+  // 23판(기종별 QA): 지도 높이를 화면 높이에 맞춰요. 남는 자리(HUD·목표 줄·새 판 알림·탭을 뺀 높이)에서 부가 창이 최소 EXMIN은 갖도록
+  // 지도를 폭 기준 높이의 75%까지 줄이고, 그래도 모자라면 부가 창을 숨기고(오늘 목표는 '다음 목표' 줄에 같이 보여요) 지도가 남는 높이를 다 써요
+  {const full=Math.ceil((BH+28)*w/BW),ex=$('extra'),ap=$('app'),nv=document.querySelector&&document.querySelector('nav');let need=full,exOn=true;
+   if(ex&&ap&&nv){const hh=e=>e&&!e.hidden?e.offsetHeight||0:0,av=ap.clientHeight-hh($('top'))-hh($('goal'))-hh($('updn'))-hh(nv),EXMIN=96;
+     const exE=!String(ex.innerHTML||'').trim();// 아직 열린 카드가 없으면(첫날) 부가 창 자리를 남기지 않아요
+     if(av>0){if(av-full>=EXMIN||exE)need=Math.min(full,av);else if(av-Math.ceil(full*.75)>=EXMIN)need=av-EXMIN;else{need=Math.min(full,av);exOn=false}}
+     if(ex.hidden===exOn)ex.hidden=!exOn}
+   need+='px';if(st.style.height!==need)st.style.height=need}
   const h=st.clientHeight;if(!(h>0))return;
   cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);DPR=cv.width/Math.max(1,w);
   K=Math.max(1,cv.width/BW);LW=BW;LH=Math.floor(cv.height/K);

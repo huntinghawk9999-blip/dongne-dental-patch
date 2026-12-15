@@ -44,21 +44,48 @@ function stMig(s){const x=s&&s.ex&&s.ex.s2;if(!x||!x.lv)return;const t=x.tree=x.
   if(x.cur&&!STUDY.n[x.cur.k]){back+=old[(x.cur.lv||1)-1]||0;x.cur=null}delete x.lv;if(back){s.money=(s.money||0)+back;x.back=back}}
 const infX=()=>(typeof S!=='undefined'&&S&&S.ex&&S.ex.s2&&S.ex.s2.inf>Date.now()?1+EX2.gu.inf:1)*(1+stV('inf'));// 21판 지역 대표 치과
 const trMin=to=>Math.round(SKL.trainMin*to*(1-stV('trT'))*10)/10;// 20판: 연수 시간(분), 원장 공부 '연수 협약'으로 줄어요
-const CHSPD=.05,HYG_PER_DOC=2;
+const CHSPD=.05;
 // 20판 네임드 직원 8명(원장님 결정): 진료실3 개원 때 1명 확정, 그 뒤 헤드헌팅 지원자 1명당 NAMEDX.head 확률. 시작 Lv5·능력치 4~5·채용비 ×3·월급 ×1.5. 그림 v2/named/{staff,staff_back,staff_front,portrait}/{id}.png(portrait는 .jpg 640×800, 같은 이름으로 교체 가능)
 const NAMEDX={room:2,head:.08,lv:5,hireX:3,payX:1.5};
+// 23.0.0 진료팀(자세한 규칙은 01-data.js teamFix·planAll·capAll)
+// TEAM(바꿀 곳은 여기만): hyg·aide=팀 자리 수(aide는 0이나 1), chairs=팀이 동시에 맡는 체어 수(T2, 원장님 확인 2),
+//   swap=직원 창 '자리 바꾸기'(T1, 원장님 확인 켬), up·dec=지원 인력 수확 체감 H(n)=1+up×(1−dec^n) → 1명 +30%, 2명 +45%, 끝까지 +60%
+// NMX: 네임드 '같은 팀' 효과(n5만 치과 전체)
+const TEAM={hyg:2,aide:1,chairs:2,swap:true,up:.6,dec:.5};
+const NMX={n1:1.2,n2:1.12,n3:1.18,n5:.94,n6:1.3,n7:1.3};
+const HN=n=>1+TEAM.up*(1-Math.pow(TEAM.dec,Math.max(0,n)));
 const NAMED={
- n1:{n:'한결',role:'doc',tk:{cav:9,endo:8},st:{hp:4,mt:5,sk:5,po:4},fx:'같은 진료실 의사 경험치 +20%',intro:'신경치료까지 꼼꼼한 보존과 실력파예요.'},
- n2:{n:'서윤',role:'doc',tk:{ext:8,wis:8,implant:7},st:{hp:5,mt:5,sk:5,po:4},fx:'발치·사랑니·임플란트·뼈이식·상악동 치료 속도 +10%',intro:'손이 빠른 외과 전문 원장이에요.'},
- n3:{n:'도현',role:'doc',tk:{ortho:9},st:{hp:4,mt:5,sk:4,po:5},fx:'교정 진료비 +15%',intro:'교정 상담에 자신 있는 원장이에요.'},
+ n1:{n:'한결',role:'doc',tk:{cav:9,endo:8},st:{hp:4,mt:5,sk:5,po:4},fx:'같은 팀 직원 경험치 +20%',intro:'신경치료까지 꼼꼼한 보존과 실력파예요.'},
+ n2:{n:'서윤',role:'doc',tk:{ext:8,wis:8,implant:7},st:{hp:5,mt:5,sk:5,po:4},fx:'같은 팀 발치·사랑니·임플란트·뼈이식·상악동 치료 속도 +12%',intro:'손이 빠른 외과 전문 원장이에요.'},
+ n3:{n:'도현',role:'doc',tk:{ortho:9},st:{hp:4,mt:5,sk:4,po:5},fx:'같은 팀 교정 진료비 +18%',intro:'교정 상담에 자신 있는 원장이에요.'},
  n4:{n:'지안',role:'doc',tk:{crown:8,bridge:8},st:{hp:4,mt:5,sk:5,po:5},fx:'상담 수락 +5%p',intro:'보철 설명이 친절해 환자들이 믿고 맡겨요.'},
- n5:{n:'하린',role:'hyg',tk:{scale:9,flu:9,gum:8},st:{hp:5,mt:5,sk:4,po:4},fx:'그 진료실 대기 인내심 +10%',intro:'환자 마음을 편하게 해 주는 베테랑 위생사예요.'},
+ n5:{n:'하린',role:'hyg',tk:{scale:9,flu:9,gum:8},st:{hp:5,mt:5,sk:4,po:4},fx:'치과 전체 대기 인내심 +6%',intro:'환자 마음을 편하게 해 주는 베테랑 위생사예요.'},
  n6:{n:'은솔',role:'hyg',tk:{wis:7,implant:7,sinus:7},st:{hp:4,mt:5,sk:5,po:4},fx:'방사선 촬영 속도 +30%·방사선실 보상 +20%',intro:'엑스레이라면 누구보다 빠르고 정확해요.'},
- n7:{n:'보람',role:'hyg',tk:{scale:7,ortho:7},st:{hp:5,mt:5,sk:4,po:5},fx:'같은 진료실 위생사 경험치 +30%',intro:'후배들을 잘 가르치는 선임 위생사예요.'},
+ n7:{n:'보람',role:'hyg',tk:{scale:7,ortho:7},st:{hp:5,mt:5,sk:4,po:5},fx:'같은 팀 위생사·조무사 경험치 +30%',intro:'후배들을 잘 가르치는 선임 위생사예요.'},
  n8:{n:'라온',role:'desk',st:{hp:4,mt:5,sk:5,po:5},fx:'상담 수락 +8%p·나쁜 소문 쌓임 -20%',intro:'환자 응대가 매끄러운 데스크 코디예요.'}};
+// 23판 스킬 아이콘(기획 4절): 네임드 고유 스킬 = 이름·종류(SKI.kind)·효과 숫자·발동 조건. 숫자는 위 fx·실제 계산(03-rules·01-data nmIn)과 같아요
+const NSK={n1:{n:'수평 집착',k:'grow',ef:'팀원 경험치 +20%',if:'한결이 대장인 팀(본인 빼고)'},
+ n2:{n:'반짝 셀카',k:'speed',ef:'발치·사랑니·임플란트·뼈이식·상악동 속도 +12%',if:'같은 팀일 때'},
+ n3:{n:'화분과 대화',k:'income',ef:'교정 진료비 +18%',if:'같은 팀일 때'},
+ n4:{n:'미러 수사',k:'consult',ef:'상담 수락 +5%p',if:'출근해 있을 때(병원 전체)'},
+ n5:{n:'석션 덤벨',k:'calm',ef:'대기 인내심 +6%',if:'근무 중일 때(치과 전체)'},
+ n6:{n:'칫솔 수집가',k:'xray',ef:'방사선 촬영 속도 +30% · 보상 +20%',if:'같은 팀일 때(촬영) · 병원에 있을 때(방사선실)'},
+ n7:{n:'마스크 히어로',k:'grow',ef:'위생사·조무사 경험치 +30%',if:'같은 팀일 때(본인 빼고)'},
+ n8:{n:'예약 타로',k:'consult',ef:'상담 수락 +8%p · 나쁜 소문 20% 막기',if:'데스크에서 일할 때'}};
+// 스킬 아이콘 그림·틀 표 하나(바꿀 곳은 여기만). 종류: 모양(sh)+색(c). 진료 스킬 틀 색은 질환 단계(tier)색. 등급 테두리: ★2 은, ★3 금(★1 없음)
+// 그림 w·h는 원본 크기 그대로 1:1로 찍어요(줄이지 않음). 아트가 오면 tr·uq를 새 파일(24×24·16×16)로, frame·grade를 경로 함수로 바꾸면 끝
+const SKI={kind:{tr:{sh:'circle',n:'진료 스킬'},speed:{sh:'square',c:'#f2c94c',n:'속도'},income:{sh:'hex',c:'#d4a017',n:'수입'},calm:{sh:'shield',c:'#ff8fb8',n:'만족·인내'},
+  consult:{sh:'bubble',c:'#7fc8ff',n:'상담'},grow:{sh:'diamond',c:'#5fcf6f',n:'성장'},xray:{sh:'cutsq',c:'#b5e04a',n:'방사선'},team:{sh:'flag',c:'#a77fe0',n:'팀 버프'}},
+ tier:['#5fcf6f','#7fc8ff','#a77fe0','#ff9f43','#ff5a5a'],gcol:[null,null,'#c8d0d8','#ffd34a'],
+ tr:{src:t=>'assets/v2/ui/skill/'+t+'.png',w:33,h:36},// 임시: 지금 진료 그림(33×36) 가운데만 보여요 → 아트: assets/v2/ui/skill24/tr_{t}.png 24×24
+ uq:{src:k=>'assets/v2/ui/named_badge.png',w:12,h:12},// 임시: 네임드 배지 → 아트: assets/v2/ui/skill24/kind_{k}.png 16×16
+ frame:sh=>'assets/v2/ui/skill24/frame_'+sh+'.png',// 아트 12-15(24×24, 흰 회색 → 코드가 색을 곱해 칠함). null이면 CSS 모양 틀
+ grade:g=>'assets/v2/ui/skill24/grade_'+(g>=3?'gold':'silver')+'.png',// 26×26(★3 반짝 포함). null이면 CSS 1픽셀 테두리
+ dot:{w:'assets/v2/ui/skill24/lvdot_white.png',g:'assets/v2/ui/skill24/lvdot_gold.png'}};// 3×3 레벨 점
+const gradeOf=x=>(x&&x.gr)||(x&&x.nm?3:1);// 등급: 지금은 네임드 ★3, 나머지 ★1(뽑기 등급이 생기면 x.gr)
 const nmApp=id=>{const d=NAMED[id];return{role:d.role,lv:NAMEDX.lv,name:d.n,st:{...d.st},...(d.tk?{tk:{...d.tk}}:{}),nm:id}};
 const nmFree=()=>Object.keys(NAMED).filter(id=>!S.staff.some(s=>s.nm===id)&&!(S.apps||[]).some(a=>a.nm===id));
-const nmIn=(ri,id)=>S.staff.some(s=>s.nm===id&&act1(s)&&(id==='n8'?s.role==='desk':s.room===ri));
+const nmIn=(ri,id)=>S.staff.some(s=>s.nm===id&&act1(s)&&(id!=='n8'||s.role==='desk'));// 23.0.0: 데스크 n8만 씀(같은 팀 효과는 nmTm·nmCh)
 // 20판 큰 이벤트 수치(진료실 단계 0·1·2): 선택 지출 상한, 벌금 상한·최소, 벌금 = 하루 평균 수입 × fineDay
 const EVT={bigFrom:1,cap:[500000,3000000,20000000],fineCap:[0,3000000,15000000],fineMin:[0,300000,1000000],fineDay:.5,firstWarn:true};
 // 19판(원장님 결정): 첫 의사(페이원장)와 첫 위생사는 진료실1 단계(평판 roomLv[1] 전)에 열리는 질환을 모두 Lv startLv로 갖고 시작해요(초반 떠남 완화)
@@ -164,8 +191,8 @@ const pips=x=>'<span class="stats">'+Object.keys(STAT).map(k=>`<span class="stat
 function newApp(t,ro,job){const role=ro&&ro!=='any'?ro:pick(['doc','hyg','desk','doc','hyg','aide']);const lv=1+Math.floor(Math.random()*Math.random()*4);const a={role,lv,name:pick(SUR)+pick(GIV),st:mkSt(t)},tk=mkTk(role,job||'local');if(tk)a.tk=tk;return a}
 function fresh(){const now=Date.now();return {v:4,seenVer:'new',dlk:0,vib:1,lowFx:0,resetNote:!!S0old,start:now,dayMs:DAY,pay:[],savedAt:now,unl:['scale','cav','flu'],money:30000,stars:0,best:0,monE:0,served:0,missed:0,seq:3,wLv:1,dLv:1,arrT:3,
  rooms:[0,1,2].map(i=>({open:i===0,lv:1,chair:1,n:1,ch:[chairObj()]})),
- staff:[{id:1,role:'doc',lv:1,name:pick(SUR)+pick(GIV),room:0,hired:now,tk:startTk('doc')},{id:2,role:'hyg',lv:1,name:pick(SUR)+pick(GIV),room:0,hired:now,tk:startTk('hyg')}],vices:[],
- appDay:1,apps:[],appSeen:false,queue:[],pending:null,intro:false,tut:0,ul:{},ob:{t:0},ngV:2,chV:2,trV:15,bad:0,badT:0}}
+ staff:[{id:1,role:'doc',lv:1,name:pick(SUR)+pick(GIV),hired:now,tk:startTk('doc')},{id:2,role:'hyg',lv:1,name:pick(SUR)+pick(GIV),hired:now,tk:startTk('hyg')}],teams:[],teamV:1,vices:[],
+ appDay:1,apps:[],appSeen:false,queue:[],pending:null,intro:false,tut:0,ul:{},ob:{t:0},ngV:3,chV:2,trV:15,bad:0,badT:0}}
 // 21판 QA C1: 옛 저장 변환(migrate→pt→chConv)이 PART를 쓰니 불러오기보다 먼저 정의해요
 // 22판 체어(docs/chair-growth-v2-plan.md 2절): 돈으로는 핸드피스만 올려요. 세대 = 핸드피스 상한 10칸을 여는 열쇠, 보조 3종은 세대 따라 저절로
 const PART={k:['hp','seat','lit','cam'],
@@ -186,6 +213,13 @@ function chConv21(p,g){const m=(1+.03*((p&&p.hp||1)-1))*[1,1,1.02,1.04,1.06,1.08
 function pt(c){if(c.lv!=null||!c.parts){const o=chConv(c.lv||1);c.parts={hp:o.hp};c.g=o.g;delete c.lv}if(!c.g)c.g=1;const P=c.parts;P.seat=P.lit=P.cam=c.g;return P}// 보조 3종 Lv = 세대
 const cl=c=>c?pt(c).hp:1;// 체어 아래 Lv = 핸드피스 Lv(1~50)
 const pCap=c=>Math.min(PART.max,(pt(c),c.g)*PART.per);
+// 23.0.0(기획 5-1): 진료실마다 의사를 대장으로 팀을 만들고 같은 방 위생사·조무사를 먼저 넣어요(옛 방 동료가 같은 팀). 남는 사람은 teamFix가 채우거나 지원 인력
+// room·leave.room·진료실 스위치 sw·조무사 적발 기록(aDay·warn.aide·aevt)을 지우고, 대기(room -1)였던 직원도 근무해요. 첫 실행 때 한 번 안내(teamTip)
+function teamMig(s){const st=s.staff||[],T=s.teams=s.teams||[];const rm=x=>x.leave&&x.leave.room!=null?x.leave.room:x.room;
+  (s.rooms||[]).forEach((r,ri)=>{const inR=st.filter(x=>!x.temp&&rm(x)===ri),hs=inR.filter(x=>x.role==='hyg'),as=inR.filter(x=>x.role==='aide');
+    inR.filter(x=>x.role==='doc').forEach(d=>{if(T.some(t=>t.lead===d.id))return;T.push({lead:d.id,hyg:hs.splice(0,TEAM.hyg).map(x=>x.id),aide:TEAM.aide>0&&as.length?as.shift().id:null})})});
+  st.forEach(x=>{delete x.room;if(x.leave)delete x.leave.room});(s.rooms||[]).forEach(r=>{delete r.sw});delete s.aDay;delete s.aevt;if(s.warn)delete s.warn.aide;
+  if(st.length)s.teamTip=st.some(x=>x.role==='aide')?1:2;teamFix(s)}
 function migrate(s){
   if(!s)return null;
   if(s.v===1){s.rooms.forEach(r=>{r.n=1;r.ch=[{p:r.p||null,s:r.s||0,t:r.t||0,wait:r.wait||0}];delete r.p;delete r.s;delete r.t;delete r.wait});s.v=2}
@@ -201,6 +235,11 @@ function migrate(s){
   // 22판 첫 30초·기능 하나씩(P1~P8): 옛 저장은 체험·시작 창 없이, 원래 처음부터 보이던 기능은 모두 열어 둬요(공부·방사선실·진료실 안내 같은 잠긴 것만 평판 따라 조용히)
   if(s.v===4&&s.ul==null){if(s.intro&&!s.served){s.ul={};s.ob={t:0};s.apps=[]}else{s.ul={rep:1,gem:1,goal:1,staff:1,fac:1,rooms:1,spd:1,score:1,goals:1,guest:1,cry:1,news:1,gemshop:1};s.ulOld=1;s.ob=null;s.hqA=1}s.intro=false;if(s.tut>=1&&s.tut<=6)s.tut=0}
   if(s.v===4&&!s.ngV){if(s.ng!=null)s.ng=[0,0,1,2][s.ng]??s.ng;s.ngV=2}
+  // 23판(오너 사진: 129일차인데 첫 목표·'새 기능!'): 체험을 끝낸 저장은 이미 이룬 목표를 한 번에 정리(ngMig, 19-feel ngTick)하고,
+  // 새로 생긴 기능 중 이미 조건을 채운 건 알림 없이 열어요(ulOld). 이후 판은 ulK(알던 기능 목록)로 같은 일을 해요
+  if(s.v===4&&s.ngV<3){if(!s.ob&&(s.served||0)>=30)s.ngMig=1;s.ngV=3}
+  if(s.v===4&&s.ul&&!s.ulK&&!s.ob&&(s.served||0)>=30){s.ulOld=1;s.nfQ=(s.nfQ||[]).filter(k=>!String(k).startsWith('nf:'));if(String(s.t2).startsWith('nf:'))s.t2=0}
+  if(s.v===4&&!s.teamV){teamMig(s);s.teamV=1}// 23.0.0 진료실 배치 → 진료팀
   return s.v===4?s:null;// 19판(원장님 결정): 진료 시스템이 바뀌어 v2 저장은 새로 시작(안내 1회)
 }
 let S,S0old=false;
@@ -247,19 +286,51 @@ const vcand=()=>S.vcand||(S.vcand=mkVice());
 const LEAVE={chance:perDay(.12),days:days(3),minStaff:3,catch:.4};
 const atDesk=s=>act1(s)&&s.role==='desk'&&!s.off;// off=1: 채용했지만 데스크에 배치 안 함
 const deskLv=()=>S.staff.filter(atDesk).reduce((m,s)=>Math.max(m,s.lv),0);
-// 12판(사용자 요청) 간호조무사: 평소엔 '준비'(5) 단계만. 진료실 스위치 sw('치과위생사 업무 맡기기', 평판 Lv rl)를 켜면 위생사 단계도 해요
-// catch: 스위치 켠 진료실마다 하루 적발 확률(0이 될 수 없음)
-// 적발: 그 진료실 조무사 모두 퇴사, 스위치 꺼짐, 벌금(가진 돈 ×fine, 최소 fineMin), 평판 cut 하락
-const AIDE={rl:10,catch:perDay(.08),fine:.15,fineMin:1000000,cut:.1};
+// 23.0.0(원장님 결정 R2·R4): 간호조무사 위생사 업무 스위치·적발·벌금은 당분간 삭제. 조무사는 '준비'(5) 단계만 해요(되살릴 땐 12판 AIDE·aideRoll 참고)
 const grp=ro=>ro==='aide'?'hyg':ro;
-const hasR=(s,ri,ro,c)=>s.role===ro||ro==='hyg'&&s.role==='aide'&&!!(S.rooms[ri]&&S.rooms[ri].sw||c&&c.s===5);
-const roleLv=(ri,role)=>role==='desk'?deskLv():S.staff.filter(s=>act1(s)&&s.room===ri&&hasR(s,ri,role)).reduce((m,s)=>Math.max(m,s.lv),0);
-const roomStaff=ri=>S.staff.filter(s=>act1(s)&&s.room===ri);
-// 11.2판(사용자 요청): 진료실 인원 상한 = 체어 1개당 의사 1명·위생사 2명(12판: 간호조무사는 위생사 자리를 함께 써요)
-// 19판(원장님 지시·결정): 위생사(+조무사)는 그 진료실에 배치된 의사(첫 의사(페이원장) 포함) 1명당 2명. 연수·휴직 중이어도 배치돼 있으면 셈. 의사는 체어 1개당 1명
-const docsIn=ri=>S.staff.filter(s=>s.role==='doc'&&(s.room===ri||s.leave&&s.leave.room===ri)).length;
-const roleCap=(ri,ro)=>grp(ro)==='hyg'?HYG_PER_DOC*docsIn(ri):S.rooms[ri].n;
-const roomFull=(ri,ro,id)=>roomStaff(ri).filter(o=>grp(o.role)===grp(ro)&&o.id!==id).length>=roleCap(ri,ro);
+const hasR=(s,ri,ro,c)=>s.role===ro||ro==='hyg'&&s.role==='aide'&&!!(c&&c.s===5);
+// 23.0.0: 진료실 구분 없이 치과 전체(ri는 예전 호출과 맞추려고 받기만 해요)
+const roleLv=(ri,role)=>role==='desk'?deskLv():S.staff.filter(s=>act1(s)&&hasR(s,ri,role)).reduce((m,s)=>Math.max(m,s.lv),0);
+const roomStaff=ri=>S.staff.filter(s=>act1(s)&&s.role!=='desk');
+// 23.0.0(원장님 결정 R1·R2·R5, docs/no-room-assign-plan.md): 진료실별 배치 없앰. 페이원장 1명이 대장인 '진료팀'(위생사 2·조무사 1)이 어느 진료실이든 빈 체어를 맡아요
+const stf=id=>S.staff.find(s=>s.id===id);
+const tmIds=t=>[t.lead,...t.hyg,...(t.aide!=null?[t.aide]:[])];
+// 자리 주인이 휴직 중이면 대체 인력(leave.cover)이 그 자리에서 일해요. 연수·휴직으로 빈 자리는 null
+const tmAt=id=>{const s=stf(id);if(!s)return null;if(s.leave&&s.leave.cover){const c=stf(s.leave.cover);return c&&act1(c)?c:null}return act1(s)?s:null};
+const teamOf=s=>{if(!s)return null;const id=s.temp||s.id;return (S.teams||[]).find(t=>tmIds(t).includes(id))||null};
+const tmHas=(t,id)=>!!t&&tmIds(t).some(x=>{const o=stf(x);return o&&o.nm===id&&act1(o)});
+const nmTm=(s,id)=>tmHas(teamOf(s),id);// s와 같은 팀에 그 네임드가 근무 중
+const nmCh=(c,id)=>tmHas(c&&c.p&&c.p.tm?(S.teams||[]).find(t=>t.lead===c.p.tm):null,id);// 그 체어를 맡은 팀
+// 자동 편성: 의사마다 팀 하나. 빈자리는 팀 밖 위생사·조무사가 레벨 높은 순으로, 대장 레벨이 높은 팀부터 채워요. 그만둔 사람은 자리에서 빠져요
+function teamFix(st){st=st||S;if(!st||!st.staff)return [];const T=st.teams=st.teams||[],by=id=>st.staff.find(s=>s.id===id&&!s.temp),roleOf=id=>(by(id)||{}).role;
+  for(let i=T.length-1;i>=0;i--){const t=T[i];if(roleOf(t.lead)!=='doc'){T.splice(i,1);continue}t.hyg=(t.hyg||[]).filter(id=>roleOf(id)==='hyg');if(t.aide!=null&&roleOf(t.aide)!=='aide')t.aide=null}
+  const seen=new Set();T.forEach(t=>{seen.add(t.lead);t.hyg=t.hyg.filter(id=>!seen.has(id)&&!!seen.add(id));if(t.aide!=null){if(seen.has(t.aide))t.aide=null;else seen.add(t.aide)}});
+  st.staff.forEach(s=>{if(s.role==='doc'&&!s.temp&&!seen.has(s.id)){T.push({lead:s.id,hyg:[],aide:null});seen.add(s.id)}});
+  const lvOf=id=>(by(id)||{lv:0}).lv,byLead=()=>T.slice().sort((a,b)=>lvOf(b.lead)-lvOf(a.lead));
+  const free=ro=>st.staff.filter(s=>s.role===ro&&!s.temp&&!seen.has(s.id)).sort((a,b)=>b.lv-a.lv);
+  free('hyg').forEach(s=>{const t=byLead().find(t=>t.hyg.length<TEAM.hyg);if(t){t.hyg.push(s.id);seen.add(s.id)}});
+  free('aide').forEach(s=>{const t=TEAM.aide>0&&byLead().find(t=>t.aide==null);if(t){t.aide=s.id;seen.add(s.id)}});
+  return T}
+// T1(TEAM.swap): 같은 직군 두 사람 자리 바꾸기(팀↔팀, 팀↔지원 인력). 팀을 만들거나 없애는 단추는 없어요
+function teamSwap(a,b){const x=stf(a),y=stf(b);if(!TEAM.swap||!x||!y||x===y||x.role!==y.role||x.role==='doc'||x.role==='desk'||x.temp||y.temp)return false;teamFix();const ta=teamOf(x),tb=teamOf(y);if(ta&&ta===tb)return false;
+  const put=(t,from,to)=>{if(!t)return;if(t.aide===from)t.aide=to;else{const i=t.hyg.indexOf(from);if(i>=0)t.hyg[i]=to}};put(ta,a,b);put(tb,b,a);return true}
+const tmWhere=s=>{const t=teamOf(s);if(!t)return '지원 인력';const L=stf(t.lead),nm=L?L.name:'';if(!tmAt(t.lead))return nm+' 팀 · 대장이 자리를 비워 지원 인력으로';
+  return nm+' 팀'+(t.lead===(s.temp||s.id)?' 대장':'')+' · '+(S.rooms.some(r=>r.ch.some(c=>c.p&&c.p.tm===t.lead))?'진료 중':'대기 중')};
+// 지금 일하는 팀: 대장(또는 대장 대체 인력)이 자리에 있어야 해요. 대장이 빠진 팀은 쉬고 팀원은 지원 인력이 돼요
+const teamsA=()=>teamFix().map(t=>{const lead=tmAt(t.lead);return lead?{id:t.lead,lead,hyg:t.hyg.map(tmAt).filter(Boolean),aide:t.aide!=null?tmAt(t.aide):null}:null}).filter(Boolean);
+const inTeamA=(s,A)=>A.some(x=>x.lead===s||x.hyg.includes(s)||x.aide===s);
+const supportOf=A=>{A=A||teamsA();return S.staff.filter(s=>act1(s)&&s.role!=='desk'&&!inTeamA(s,A))};
+const teamCap=A=>{A=A||teamsA();return (A.length||(roomStaff().length?1:0))*TEAM.chairs};// 동시에 진료할 수 있는 체어 수
+const busyN=()=>S.rooms.reduce((m,r)=>m+(r.open?r.ch.slice(0,r.n).filter(c=>c.p).length:0),0);
+// 직원 창 한 줄: 권장 팀 수(열린 체어 ÷ 팀당 체어), 지원 인력 수, 효율(한 사람 더 둘 때 늘어나는 몫 ÷ 그 사람 월급)
+function teamLine(){const A=teamsA(),sup=supportOf(A).length,C=chairsOpen(),rec=Math.ceil(C/TEAM.chairs);
+  const x=capAll(),r1=x?x.rate:0;let eff=null;const last=S.staff.filter(s=>!s.temp&&s.role!=='desk').slice(-1)[0];
+  if(last&&r1>0&&typeof payOf==='function'){const keep=S.staff;S.staff=keep.filter(s=>s!==last);const y=capAll(),r0=y?y.rate:0;S.staff=keep;teamFix();
+    const inc=(r1-r0)*(x.fee||0)*DAY/1000*BOOST.base,pay=payOf(last)/30;eff=pay>0?inc/pay:null}
+  return `<p class="muted">권장 팀 <b>${rec}</b>개(열린 체어 ${C}개) · 지금 팀 ${A.length}개 + 지원 ${sup}명${eff!=null?' · 효율 <b>'+Math.round(eff*100)+'%</b>':''}${eff!=null&&eff<1?' <span style="color:#888">· 더 뽑아도 월급만 늘어요</span>':''}</p>`+tmGap(A)}
+// 23.0.0 QA(디렉터): 팀 빈자리 한 줄. 22판처럼 의사·위생사만 뽑으면 조무사 자리가 빈 걸 모를 수 있어요
+const tmGap=A=>{const h=A.reduce((n,t)=>n+Math.max(0,TEAM.hyg-(t.hyg||[]).length),0),d=TEAM.aide>0?A.filter(t=>!t.aide).length:0,L=[];
+  if(h)L.push('위생사 '+h+'자리');if(d)L.push('조무사 '+d+'자리');return L.length?'<p class="muted" style="color:#a05a00">팀에 '+L.join('·')+' 비어 있어요. 뽑으면 팀이 더 빨라져요</p>':''};
 // 13판(사용자 결정): 평판은 진료로 안 오르고 돈으로 한 레벨씩 사요. 레벨(S.best 기준)은 안 떨어지고 벌점은 S.stars만 깎아요
 // 값 = 레벨값(base×mul^(Lv-1)) × (다음 시작점 − 지금 ★) / 레벨 폭. 깎인 ★만큼 비싸져요
 const REPBUY={base:42000,mul:1.45};// 20판 3단계: 3만·1.5배→4.2만·1.45배(Lv12 비용은 그대로, 진료실3(Lv18)까지 덜 가파르게)
@@ -279,7 +350,7 @@ const unl=t=>rlv()>=SKL.unlock[t];
 const unlAt=(t,l)=>(l||rlv())>=SKL.unlock[t];// 22판 QA: 평판 올리기 미리보기는 다음 레벨 기준으로 해금을 봐요(lockShare(l+1))
 const rolesT=t=>[...new Set([...STEPS.filter((x,i)=>i!==6&&!x.skip&&x.role!=='desk'&&x.role!=='cons').map(x=>x.role),...SUB[t].map(x=>x[1])])];
 // 9.5.1판(사용자 결정): 육아휴직으로 빈 자리의 담당 단계는 멈추지 않고 반 속도로 진행(speedR의 .5)
-const leaveGap=(ri,ro)=>S.staff.some(x=>x.leave&&x.leave.room===ri&&x.role===ro);
+const leaveGap=(ri,ro)=>S.staff.some(x=>x.leave&&x.role===ro&&x.role!=='desk');// 23.0.0: 치과 전체
 const canDo=(ri,t)=>S.rooms[ri].open&&rolesT(t).every(ro=>roleLv(ri,ro)>0||leaveGap(ri,ro));
 // 9.2판 질환 아이콘(14×12 점): 스케일링=물방울·치석, 충치=구멍 난 치아, 발치=뽑힌 치아·위 화살표, 교정=브래킷·철사, 임플란트=크라운·나사, 치조골 이식=뼈
 // 18.0.8: 질환 아이콘은 아트 새 그림(pill/*.png 16×15)을 2배로 보여줘요(px는 예전 호출과 맞추려고 받기만 해요)
@@ -299,32 +370,52 @@ const consP=()=>S.staff.filter(s=>act1(s)&&s.role==='desk').sort((a,b)=>sv(b,'sk
 // 18판(원장님 지시): 상위·부가 진료 영업 팝업은 별도 콘텐츠 기획이 나올 때까지 끔. 시험은 CONS.pause=false로 켜서 확인
 const consOn=()=>!CONS.pause&&rlv()>=CONS.rl&&!!consP();
 const needRole=c=>{const ro=stepRole(c);return ro==='desk'&&!deskP()?'hyg':ro};
-const blocked=(ri,c)=>{if(!roomStaff(ri).length)return 'all';const ro=stepRole(c);if(ro==='desk'&&deskP()||ro==='cons')return null;const r2=needRole(c);return !roomStaff(ri).some(s=>hasR(s,ri,r2,c))&&!leaveGap(ri,r2)?r2:null};
+const blocked=(ri,c)=>{const cr=roomStaff();if(!cr.length)return 'all';const ro=stepRole(c);if(ro==='desk'&&deskP()||ro==='cons')return null;const r2=needRole(c);return !cr.some(s=>hasR(s,ri,r2,c))&&!leaveGap(ri,r2)?r2:null};// 23.0.0: 치과 전체에 그 일을 할 사람이 없을 때만
 // 수납(진료 막대와 따로): 코디네이터 스킬 1~5 → 기본 속도 ×0.5~1.5(레벨 보너스 더함), 없으면 위생사가 기본의 50%
 const PAYQ={d:2,hyg:.5,max:12};
 const payX=s=>s&&s.role==='desk'?(.5+.25*(sv(s,'sk')-1))*(1+.12*(s.lv-1))*(1-sulk(s)):PAYQ.hyg;
-// 사람 한 명은 한 번에 체어 하나만: 진료실마다 이번 순간 누가 어느 체어를 맡는지 정해요
+// 사람 한 명은 한 번에 체어 하나만: 이번 순간 누가 어느 체어를 맡는지 정해요(23.0.0: 치과 전체 planAll)
 // 하던 체어를 먼저, 그다음 먼저 앉은 환자 순서. 반환: 체어별 {who,sp} 또는 {wait:역할} 또는 {bk:역할}
 const SURG=['ext','wis','implant','bone','sinus'];
-const subSk=(s,c)=>{if(!c||c.s!==6||!c.p)return 1;const x=curSub(c),dl=dlOf(c.p,x.t);let f=skF(s,x.t,dl);if(f>0&&f<1&&dl>skL(s,x.t))f=1-(1-f)*litK(c);/* 21판 무영등: 스킬 차이 감속 완화 */return f*(SURG.includes(x.t)&&nmIn(s.room,'n2')?1.1:1)*(x.n==='방사선 촬영'&&nmIn(s.room,'n6')?1.3:1)};// 20판 네임드 n2·n6
+const subSk=(s,c)=>{if(!c||c.s!==6||!c.p)return 1;const x=curSub(c),dl=dlOf(c.p,x.t);let f=skF(s,x.t,dl);if(f>0&&f<1&&dl>skL(s,x.t))f=1-(1-f)*litK(c);/* 21판 무영등: 스킬 차이 감속 완화 */return f*(SURG.includes(x.t)&&nmTm(s,'n2')?NMX.n2:1)*(x.n==='방사선 촬영'&&nmTm(s,'n6')?NMX.n6:1)};// 20판 네임드 n2·n6(23.0.0: 같은 팀)
 const spP=(s,c,k)=>pow(s)*(k||1)*chMult(c)*viceSpd()*subSk(s,c)*(c&&c.broke>Date.now()?SPEND.brokeX:1);
-function crewPlan(ri){const r=S.rooms[ri],crew=roomStaff(ri),used=new Set(),plan=[],dk=deskP();
-  const busy=r.ch.map((c,ci)=>({c,ci})).filter(x=>x.ci<r.n&&x.c.p);
-  const pick=(x,keepOnly)=>{const c=x.c,bk=blocked(ri,c);if(bk){plan[x.ci]={bk};return}
-    const ro=stepRole(c);if(ro==='desk'&&dk){plan[x.ci]={who:dk.id,role:'desk',sp:spP(dk,c)};return}
-    if(ro==='cons'){const cp=consP();plan[x.ci]={who:cp&&cp.id,role:'cons',sp:cp?spP(cp,c):1};return}
-    const need=needRole(c),k=ro==='desk'?.5:1,cand=crew.filter(s=>hasR(s,ri,need,c)&&!used.has(s.id)&&subSk(s,c)>0);
-    if(!crew.some(s=>hasR(s,ri,need,c))||leaveGap(ri,need)&&!crew.some(s=>hasR(s,ri,need,c)&&subSk(s,c)>0)){plan[x.ci]={who:null,role:need,sp:.5*k*chMult(c)*viceSpd()};return}
-    if(!crew.some(s=>hasR(s,ri,need,c)&&subSk(s,c)>0)){plan[x.ci]={bk:need};return}// 22판 버그: 휴직자만 가진 스킬이면(대체 인력은 스킬 없음) 위 줄처럼 반 속도로 — 전엔 막혀서 환자가 다 떠났어요 // 19판: 스킬 있는 사람이 빠지면 '담당 없음'처럼 멈춤(환자 인내심이 줄어요)   // 육아휴직 빈 자리: 반 속도
-    const s=keepOnly?cand.find(s=>s.id===c.who):cand.sort((a,b)=>pow(b)*subSk(b,c)-pow(a)*subSk(a,c))[0];
-    if(!s){if(!keepOnly)plan[x.ci]={wait:need};return}
-    used.add(s.id);plan[x.ci]={who:s.id,role:need,sp:spP(s,c,k)}};
+// 23.0.0: 치과 전체에서 한 번에 정해요. ① 체어마다 맡을 팀(c.p.tm=대장 id, 환자가 끝날 때까지 그대로, 팀당 TEAM.chairs개, 덜 바쁜 팀·대장 스킬×힘 순)
+// ② 단계 담당: 팀원 → 지원 인력 → (팀에 그 직군이 없을 때만) 다른 팀 한가한 사람 ③ 같은 팀 위생사 둘째(속도 합산) ④ 남는 지원 인력은 체어에 고루 붙어 ×H(n)
+// 팀이 하나도 없으면(대장이 모두 휴직·연수) 지원 인력끼리 한 묶음(id 0)으로 체어를 맡아요
+function planAll(){const A=teamsA(),P=S.rooms.map(()=>[]),used=new Set(),dk=deskP(),act=roomStaff();
+  const busy=[];S.rooms.forEach((r,ri)=>{if(r.open)r.ch.forEach((c,ci)=>{if(ci<r.n&&c.p)busy.push({c,ri,ci})})});busy.sort((a,b)=>(a.c.ord||0)-(b.c.ord||0));
+  const TT=A.length?A:act.length?[{id:0,lead:null,hyg:[],aide:null}]:[],load=new Map(TT.map(t=>[t.id,0])),tm=new Map(TT.map(t=>[t.id,t]));
+  busy.forEach(x=>{const k=x.c.p.tm;if(k!=null&&load.has(k)&&load.get(k)<TEAM.chairs)load.set(k,load.get(k)+1);else x.c.p.tm=null});
+  const fit=(t,c)=>t.lead?pow(t.lead)*trsOf(c.p).reduce((m,u)=>m*(skRoles(u).includes('doc')?Math.max(.01,skF(t.lead,u,dlOf(c.p,u))):1),1):0;
+  busy.forEach(x=>{if(x.c.p.tm!=null)return;let b=null;for(const t of TT){const l=load.get(t.id);if(l>=TEAM.chairs)continue;const f=fit(t,x.c);if(!b||l<b.l||l===b.l&&f>b.f)b={t,l,f}}
+    if(b){x.c.p.tm=b.t.id;load.set(b.t.id,b.l+1)}});
+  const core=new Set();TT.forEach(t=>{if(load.get(t.id))[t.lead,...t.hyg,t.aide].forEach(s=>s&&core.add(s.id))});
+  const sup=act.filter(s=>!core.has(s.id));// 지원 인력: 팀 자리 밖·쉬는 팀·체어 못 잡은 팀
+  const best=(xs,c)=>xs.filter(s=>!used.has(s.id)&&subSk(s,c)>0).sort((a,b)=>pow(b)*subSk(b,c)-pow(a)*subSk(a,c))[0];
+  const pick=(x,keepOnly)=>{const c=x.c,pl=P[x.ri],t=tm.get(c.p.tm),bk=blocked(x.ri,c);if(bk){pl[x.ci]={bk};return}
+    const ro=stepRole(c);if(ro==='desk'&&dk){pl[x.ci]={who:dk.id,role:'desk',sp:spP(dk,c)};return}
+    if(ro==='cons'){const cp=consP();pl[x.ci]={who:cp&&cp.id,role:'cons',sp:cp?spP(cp,c):1};return}
+    const need=needRole(c),k=ro==='desk'?.5:1,can=s=>hasR(s,x.ri,need,c);
+    if(!t){if(!keepOnly)pl[x.ci]={wait:need};return}// 팀이 모두 체어 TEAM.chairs개씩 맡고 있어요
+    const all=act.filter(can);
+    if(!all.length||leaveGap(x.ri,need)&&!all.some(s=>subSk(s,c)>0)){pl[x.ci]={who:null,role:need,sp:.5*k*chMult(c)*viceSpd()};return}// 육아휴직 빈 자리: 반 속도
+    if(!all.some(s=>subSk(s,c)>0)){pl[x.ci]={bk:need};return}// 19판: 스킬 있는 사람이 없으면 멈춤(환자 인내심이 줄어요)
+    const mine=[t.lead,...t.hyg,t.aide].filter(s=>s&&can(s)),vac=!mine.some(s=>subSk(s,c)>0),tiers=[mine,sup.filter(can),vac?all:[]];
+    let s=null;for(const L of tiers){s=keepOnly?L.find(o=>o.id===c.who&&!used.has(o.id)&&subSk(o,c)>0):best(L,c);if(s)break}
+    if(!s){if(!keepOnly)pl[x.ci]={wait:need};return}
+    used.add(s.id);pl[x.ci]={who:s.id,role:need,sp:spP(s,c,k)}};
   busy.forEach(x=>pick(x,true));
-  busy.filter(x=>!plan[x.ci]).sort((a,b)=>(a.c.ord||0)-(b.c.ord||0)).forEach(x=>pick(x,false));
-  // 11.2판(사용자 요청): 남는 위생사는 위생사 단계 체어에 한 명씩 더 붙어 둘이 함께 해요(속도 합산, 체어당 최대 2명)
-  busy.filter(x=>plan[x.ci]&&plan[x.ci].who&&plan[x.ci].role==='hyg'&&stepRole(x.c)==='hyg').sort((a,b)=>(a.c.ord||0)-(b.c.ord||0)).forEach(x=>{
-    const s=crew.filter(s=>hasR(s,ri,'hyg',x.c)&&!used.has(s.id)&&subSk(s,x.c)>0).sort((a,b)=>pow(b)*subSk(b,x.c)-pow(a)*subSk(a,x.c))[0];if(!s)return;used.add(s.id);plan[x.ci].who2=s.id;plan[x.ci].sp+=spP(s,x.c)});
-  return plan}
+  busy.filter(x=>!P[x.ri][x.ci]).forEach(x=>pick(x,false));
+  busy.forEach(x=>{const p=P[x.ri][x.ci];if(p)p.tm=x.c.p.tm});
+  // 11.2판: 같은 팀 위생사 둘째가 위생사 단계 체어에 함께 붙어요(속도 합산)
+  busy.filter(x=>{const p=P[x.ri][x.ci];return p&&p.who&&p.role==='hyg'&&stepRole(x.c)==='hyg'}).forEach(x=>{const p=P[x.ri][x.ci],t=tm.get(x.c.p.tm);if(!t)return;
+    const s=best(t.hyg.filter(s=>hasR(s,x.ri,'hyg',x.c)),x.c);if(!s)return;used.add(s.id);p.who2=s.id;p.sp+=spP(s,x.c)});
+  // 지원 인력: 남는 사람을 자기 직군 단계 중인 체어에 하나씩 돌아가며 붙여요. 체어 하나에 n명이면 속도 ×H(n)
+  const pool=sup.filter(s=>!used.has(s.id)),tg=busy.filter(x=>{const p=P[x.ri][x.ci];return p&&p.who&&(p.role==='doc'||p.role==='hyg')});
+  for(let moved=true;pool.length&&moved;){moved=false;for(const x of tg){const p=P[x.ri][x.ci],i=pool.findIndex(s=>hasR(s,x.ri,p.role,x.c)&&subSk(s,x.c)>0);if(i<0)continue;(p.sup=p.sup||[]).push(pool.splice(i,1)[0].id);moved=true}}
+  tg.forEach(x=>{const p=P[x.ri][x.ci];if(p.sup)p.sp*=HN(p.sup.length)});
+  return P}
+const crewPlan=ri=>planAll()[ri];
 
 const frac6=c=>{const xs=subsOf(c.p),u=Math.min(c.u||0,xs.length-1),tot=xs.reduce((m,x)=>m+x.d,0);return (xs.slice(0,u).reduce((m,x)=>m+x.d,0)+c.t*xs[u].d)/tot};
 // 9.1판: 진료실 2에 체어가 2개가 된 뒤부터 지금 체어로 못 받는 질환 환자(hard)도 와요. 못 받고 돌아가도 평판은 안 깎여요
@@ -333,7 +424,7 @@ const phase2=()=>!!(S.rooms[1]&&S.rooms[1].open&&S.rooms[1].n>=2);
 const anySlot=t=>S.rooms.some((r,ri)=>{for(let ci=0;ci<r.n;ci++)if(canChair(ri,ci,t)&&skOK(ri,t,baseDL(t)))return true;return false});
 const canChair=(ri,ci,t)=>canDo(ri,t)&&ci<S.rooms[ri].n&&chairOK(ri,ci,t);
 // 19판: 그 진료실에 이 질환·레벨을 맡을 스킬 있는 사람이 직종마다 있어야 받아요(연수·휴직 중인 사람은 빼요)
-const skBest=(ri,t,ro,dl)=>S.staff.filter(s=>s.room===ri&&act1(s)&&hasR(s,ri,ro)).reduce((m,s)=>Math.max(m,skF(s,t,dl)),0);
+const skBest=(ri,t,ro,dl)=>S.staff.filter(s=>act1(s)&&hasR(s,ri,ro)).reduce((m,s)=>Math.max(m,skF(s,t,dl)),0);
 const skOK=(ri,t,dl)=>!SKL.on||skRoles(t).every(ro=>skBest(ri,t,ro,dl)>0||leaveGap(ri,ro));
 const baseDL=t=>{const k=S.dlk||0;return k?1+Math.round(k*(maxDL(t)-1)/SKL.kMax):1};
 const fits=(ri,ci,p)=>trsOf(p).every(t=>canChair(ri,ci,t)&&skOK(ri,t,dlOf(p,t)));
@@ -348,11 +439,12 @@ const sulk=s=>s.sulk&&s.sulk.until>Date.now()?s.sulk.pen:0;
 const STATX={tiredAt:.6,tired:.04,skXp:.15,skGap:.05,mt:.08,po:.06};
 const tired=s=>dayProg()>=STATX.tiredAt?STATX.tired*Math.max(0,5-sv(s,'hp')):0;
 const pow=s=>(1+.12*(s.lv-1))*(1-tired(s))*(1-sulk(s));
-const rolePow=(ri,role)=>S.staff.filter(s=>role==='desk'?atDesk(s):act1(s)&&hasR(s,ri,role)&&s.room===ri).reduce((m,s)=>Math.max(m,pow(s)),0);
-const crew=ri=>S.staff.filter(s=>s.role==='desk'?atDesk(s):act1(s)&&s.room===ri);
+let capB=null;// 23.0.0: capAll이 계산하는 동안만 지원 인력 속도 배수 H(n)를 직군별로 곱해요
+const rolePow=(ri,role)=>S.staff.filter(s=>role==='desk'?atDesk(s):act1(s)&&hasR(s,ri,role)).reduce((m,s)=>Math.max(m,pow(s)),0)*(capB&&capB[role]||1);
 const avgSt=(xs,k)=>xs.length?xs.reduce((m,s)=>m+sv(s,k),0)/xs.length:3;
-const sales=ri=>1+STATX.po*(avgSt(crew(ri).filter(s=>s.role==='doc'||s.role==='desk'),'po')-3);// 20판: 진료실 의사·데스크 평균
-const calm=ri=>(1-STATX.mt*(avgSt(S.staff.filter(s=>act1(s)&&(ri==null||s.room===ri)),'mt')-3))*(ri!=null&&nmIn(ri,'n5')?.9:1);// 20판: 그 진료실 직원 평균(대기실은 전체)
+// 23.0.0: 진료비(정치력) = 그 체어를 맡은 팀 대장 + 데스크 코디 평균(체어를 모르면 근무 중인 의사 전체), 인내(멘탈) = 치과 전체 근무 직원, 하린(n5) 근무 중이면 ×NMX.n5
+const sales=(ri,c)=>{const l=c&&c.p&&c.p.tm?tmAt(c.p.tm):null;return 1+STATX.po*(avgSt([...(l?[l]:S.staff.filter(s=>act1(s)&&s.role==='doc')),...S.staff.filter(atDesk)],'po')-3)};
+const calm=ri=>(1-STATX.mt*(avgSt(S.staff.filter(act1),'mt')-3))*(S.staff.some(s=>s.nm==='n5'&&act1(s))?NMX.n5:1);
 const stamina=()=>1+.08*(avgSt(S.staff.filter(act1),'hp')-3);
 function speed(ri,i,t,c){const role=i===6&&TR[t].need==='hyg'?'hyg':STEPS[i].role;const pw=role==='cons'?1:role==='desk'&&!deskP()?.5*(rolePow(ri,'hyg')||1):rolePow(ri,role);return (pw||.5)*chMult(c)*viceSpd()*(c&&c.broke>Date.now()?SPEND.brokeX:1)}
 const speedR=(ri,role,c)=>(rolePow(ri,role)||.5)*chMult(c)*viceSpd()*(c&&c.broke>Date.now()?SPEND.brokeX:1);
@@ -365,17 +457,26 @@ const feeMult=lv=>(1+BAL.feeStep*(lv-1))*(lv>=25?BAL.feeX:1)*(lv>=50?BAL.feeX:1)
 // 11.3판: 평판 레벨 1마다 오는 환자 +1%(Lv 30이면 +29%, 예전 단계당 +3%·최대 +15%)
 const LOAD={base:.75,perChair:.03,desk:.04,rl:.01,max:1.05,min:2.5};
 // 11판: 진료실 처리량 = 체어 쪽 속도와 사람 쪽 속도(한 사람은 한 체어씩) 중 작은 값. 수납은 막대 밖에서 따로 줄을 서요
-function roomCap(i){const r=S.rooms[i];if(!r.open)return null;const dk=deskP();let cap=0,fee=0,ws0=0;const W={doc:0,hyg:0};
+function roomCap(i){const r=S.rooms[i];if(!r.open)return null;const dk=deskP();let cap=0,fee=0,ws0=0,nc=0;const W={doc:0,hyg:0};
   for(let ci=0;ci<r.n;ci++){const ch=r.ch[ci],ts=Object.keys(TR).filter(t=>canChair(i,ci,t)&&skOK(i,t,baseDL(t)));if(!ts.length)continue;
     let ws=0,cyc=0,fe=0;ts.forEach(t=>{const w=trW(t);ws+=w;let c=assignDelay();for(let k=0;k<8;k++){if(STEPS[k].skip||k===4&&!consOn())continue;c+=stepT(i,k,t,ch)}cyc+=w*c;fe+=w*FEEK*TR[t].fee*(1+DLFEE*(baseDL(t)-1))*repFee()*sales(i);
       if(ci===0){ws0+=w;for(let k=0;k<8;k++){const x=STEPS[k];if(x.skip||k===6||k===4)continue;const ro=x.role==='desk'?(dk?null:'hyg'):x.role;if(ro)W[ro]+=w*x.d/(x.role==='desk'?.5:1)/(rolePow(i,ro)||.5)}
         subsT(t).forEach(x=>W[x.role]+=w*x.d/(rolePow(i,x.role)||.5)/(SKL.on?skBest(i,t,x.role,baseDL(t))||1:1))}});
-    if(!ws)continue;cap+=ws/cyc;fee+=fe/ws*(ws/cyc)}
-  if(!cap)return null;let rate=cap;
-  for(const ro in W){if(!W[ro])continue;const n=Math.max(1,S.staff.filter(s=>act1(s)&&s.room===i&&hasR(s,i,ro)).length);rate=Math.min(rate,n*ws0/W[ro])}
+    if(!ws)continue;cap+=ws/cyc;fee+=fe/ws*(ws/cyc);nc++}
+  if(!cap)return null;
+  return {rate:cap,fee:fee/cap,n:nc,W,ws0}}// 23.0.0: 진료실은 체어 쪽 처리량만, 사람 쪽은 capAll
+// 23.0.0(기획 ⑩): 치과 전체 처리량 = 팀이 맡을 수 있는 체어(팀 수×TEAM.chairs)만큼의 체어 처리량과
+// 사람 쪽(의사 = 체어를 잡은 팀 대장, 위생사 = 팀 자리 몫) 중 작은 값. 넘치는 사람(지원 인력)은 체어마다 고루 붙는다 치고 그 직군 단계 속도 ×H(n)
+function capAll(){const A=teamsA(),act=roomStaff(),C=S.rooms.reduce((m,r,i)=>m+(r.open?r.n:0),0);if(!C)return null;
+  const use=Math.min(C,(A.length||(act.length?1:0))*TEAM.chairs);if(!use)return null;
+  const Tc=Math.min(A.length,use),h=act.filter(s=>s.role==='hyg').length,hu=Math.min(h,TEAM.hyg*Math.max(1,Tc)),P={doc:[Tc,A.length-Tc],hyg:[hu,h-hu]};
+  let cap=0,fee=0,n=0,W=null,ws0=0;capB={doc:HN(P.doc[1]/use),hyg:HN(P.hyg[1]/use)};
+  try{S.rooms.forEach((r,i)=>{const x=roomCap(i);if(!x)return;cap+=x.rate;fee+=x.rate*x.fee;n+=x.n;if(!W&&x.ws0){W=x.W;ws0=x.ws0}})}finally{capB=null}
+  if(!cap||!n)return null;let rate=cap*Math.min(1,use/n);
+  if(W)for(const ro in W){if(!W[ro]||!P[ro])continue;rate=Math.min(rate,Math.max(1,P[ro][0])*ws0/W[ro])}
   return {rate,fee:fee/cap}}
 const payCap=()=>Infinity;// 18판: 수납 과정 생략
-function capRate(){let cap=0;S.rooms.forEach((r,i)=>{const x=roomCap(i);if(x)cap+=x.rate});cap=Math.min(cap,payCap());const m=MULTI.max(tier()),e=1+(m>=2?MULTI.chance:0)+(m>=3?MULTI.chance**2:0);return cap/(1+.6*(e-1))}
+function capRate(){const x=capAll();let cap=x?x.rate:0;cap=Math.min(cap,payCap());const m=MULTI.max(tier()),e=1+(m>=2?MULTI.chance:0)+(m>=3?MULTI.chance**2:0);return cap/(1+.6*(e-1))}
 const loadF=()=>Math.min(LOAD.max,(LOAD.base+LOAD.perChair*(chairsOpen()-1))*(1+LOAD.desk*(dL()-1))*(1+LOAD.rl*(rlv()-1)));
 // 9.6판 병원 홍보(사용자 요청): 돈을 내고 켜는 시간제 버프. 범위가 넓을수록 환자 유입 +%·기간·비용이 커져요(기본값, 조정 가능)
 // 한 번에 하나만 켜져요. 새로 사면 지금 홍보를 바꿔요. 비용은 최근 하루 평균 수입에 비례(최소값 있음)

@@ -44,8 +44,8 @@ function tryAssign(pid,ri,ci){
   const p=S.queue.find(q=>q.id===pid),r=S.rooms[ri];if(!p)return;
   if(!r.open){toast('아직 열지 않은 진료실이에요');return}
   const bad=trsOf(p).find(t=>!canDo(ri,t));
-  if(bad){const d=TR[bad];toast(!unl(bad)?d.n+' 진료가 아직 열리지 않았어요':!S.rooms[ri].ch.some((c,i)=>i<r.n&&chairOK(ri,i,bad))?d.n+ju(d.n,'은','는')+' '+unlText(bad)+' 체어에서 할 수 있어요':d.n+'에는 진료실 '+(ri+1)+'에 '+(x=>x+ju(x,'이','가'))(ROLE[rolesT(bad).find(ro=>!roleLv(ri,ro))||d.need].n)+' 있어야 해요');return}
-  if(ci!=null&&ci<r.n&&!r.ch[ci].p&&!fits(ri,ci,p)){const t=trsOf(p).find(t=>!skOK(ri,t,dlOf(p,t)))||trsOf(p)[0];toast('진료실 '+(ri+1)+'에 '+TR[t].n+' Lv'+dlOf(p,t)+ju('Lv'+dlOf(p,t),'을','를')+' 맡을 진료스킬이 있는 직원이 없어요');sfx('no');return}// 19판
+  if(bad){const d=TR[bad];toast(!unl(bad)?d.n+' 진료가 아직 열리지 않았어요':!S.rooms[ri].ch.some((c,i)=>i<r.n&&chairOK(ri,i,bad))?d.n+ju(d.n,'은','는')+' '+unlText(bad)+' 체어에서 할 수 있어요':d.n+'에는 치과에 '+(x=>x+ju(x,'이','가'))(ROLE[rolesT(bad).find(ro=>!roleLv(ri,ro))||d.need].n)+' 있어야 해요');return}
+  if(ci!=null&&ci<r.n&&!r.ch[ci].p&&!fits(ri,ci,p)){const t=trsOf(p).find(t=>!skOK(ri,t,dlOf(p,t)))||trsOf(p)[0];toast('치과에 '+TR[t].n+' Lv'+dlOf(p,t)+ju('Lv'+dlOf(p,t),'을','를')+' 맡을 진료스킬이 있는 직원이 없어요');sfx('no');return}// 19판
   if(ci==null||ci>=r.n||r.ch[ci].p)ci=r.ch.findIndex((c,j)=>j<r.n&&!c.p&&fits(ri,j,p));
   if(ci<0){toast(r.ch.some((c,j)=>j<r.n&&!c.p)?'진료실 '+(ri+1)+'에 이 환자를 받을 체어가 없어요':'진료실 '+(ri+1)+'의 체어가 모두 진료 중이에요');return}
   if(emgHold(p)){p.self=1;const cc=cell(ri,ci);feel(3,{x:cc.x+cc.w/2,y:cc.y+cc.h/2,snd:'chime'})}// 22판: 응급 환자를 직접 옮기면 진료비 ×3
@@ -60,7 +60,7 @@ function next(ri,ci){
   // 18판(원장님 지시): 수납 과정은 생략해요. 정리까지 끝나면 바로 진료비·평판이 들어오고 환자는 걸어서 나가요(체어는 바로 비어요)
   if(c.s>=8){
     if(c.p.cx)consDo(c.p,polPick(c.p,c.p.cx.ks));// 18판: 안 고른 상담 대기 카드는 방침대로 마감
-    const p=c.p,fee=Math.round(FEEK*trsOf(p).reduce((m,t)=>m+TR[t].fee*dlFee(p,t)*(t==='ortho'&&nmIn(ri,'n3')?1.15:1),0)*repFee()*(p.type==='emg'?emgX(p):PT[p.type].mult)*(1+(p.bonus||0))*sales(ri)*(1+(p.addX||0))*badFee()*seatX(c));
+    const p=c.p,fee=Math.round(FEEK*trsOf(p).reduce((m,t)=>m+TR[t].fee*dlFee(p,t)*(t==='ortho'&&nmCh(c,'n3')?NMX.n3:1),0)*repFee()*(p.type==='emg'?emgX(p):PT[p.type].mult)*(1+(p.bonus||0))*sales(ri,c)*(1+(p.addX||0))*badFee()*seatX(c));
     paid({fee,st:0},ri,ci);exDone(p,fee);
     if(typeof WO!=='undefined'&&typeof performance!=='undefined')WO.push({p:{look:p.look,age:p.age},ri,ci,t:performance.now()});
     c.p=null;c.s=0;c.wait=0;c.who=null;c.carry=0;
@@ -120,4 +120,4 @@ function skXp(c){const x=curSub(c),s=S.staff.find(o=>o.id===c.who);if(!x||!s||!S
 // 못 받아 떠난 환자 기록: 하루 정산 요약과 학회·교육(가장 부족한 스킬) 고르는 데 써요
 function leftAdd(q){(S.left=S.left||[]).push(trsOf(q).map(t=>t+':'+dlOf(q,t)).join(','));if(S.left.length>50)S.left.shift();S.leftDay=(S.leftDay||0)+1}
 // 20판: 손재주 경험치 배수 1+0.15×(손재주-3)
-const skXpX=s=>Math.max(.4,1+STATX.skXp*(sv(s,'sk')-3))*(s.role==='doc'&&nmIn(s.room,'n1')&&s.nm!=='n1'?1.2:1)*((s.role==='hyg'||s.role==='aide')&&nmIn(s.room,'n7')&&s.nm!=='n7'?1.3:1)*(1+stV('edu'));// 20판 원장 공부 '교육 체계'
+const skXpX=s=>Math.max(.4,1+STATX.skXp*(sv(s,'sk')-3))*(nmTm(s,'n1')&&s.nm!=='n1'?NMX.n1:1)*((s.role==='hyg'||s.role==='aide')&&nmTm(s,'n7')&&s.nm!=='n7'?NMX.n7:1)*(1+stV('edu'));// 20판 원장 공부 '교육 체계'

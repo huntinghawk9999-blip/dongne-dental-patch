@@ -3,7 +3,7 @@
 // 22판(docs/onboarding-pacing-plan.md, 원장님 결정 P1~P8): 6단계 글 안내를 없애고 글 없는 30초 체험(20-open.js obTick)으로 바꿨어요. 게임 시계는 멈추지 않아요
 // 15판 상황 팁(S.t2=키, 한 번씩만 S.tips). 1·2는 예전 저장의 진료실 2 안내. 게임은 멈추지 않고 8초 뒤 저절로 닫혀요
 // 22판: 수치 규칙은 처음 그 일이 생길 때 한 줄(첫 만남 알림, TIPN = 가리킬 곳 없이 글만). 새 기능·첫 만남 알림은 대기열로 하나씩, 40초 간격(OB.gap)
-const TUT2={1:'진료실 2를 눌러 직원을 배치해요',2:'진료실 2 체어를 눌러 성능을 올리면 진료 속도가 빨라져요',rep5:'평판 Lv5부터 잇몸 치료 환자가 와요. 해당 진료스킬이 있는 직원이 필요해요',lock:'자물쇠 환자는 지금 직원으로 못 받아요. 진료 연수·채용을 하거나 눌러서 돌려보낼 수 있어요',rate60:'치료 가능률이 60%보다 낮아요. 진료 연수나 채용으로 받을 수 있는 환자를 늘려요',r2:'진료실 2가 열렸어요. 진료실을 눌러 직원을 배치해 주세요',
+const TUT2={1:'진료실 2가 열렸어요. 진료팀이 알아서 맡아요',2:'진료실 2 체어를 눌러 성능을 올리면 진료 속도가 빨라져요',rep5:'평판 Lv5부터 잇몸 치료 환자가 와요. 해당 진료스킬이 있는 직원이 필요해요',lock:'자물쇠 환자는 지금 직원으로 못 받아요. 진료 연수·채용을 하거나 눌러서 돌려보낼 수 있어요',rate60:'치료 가능률이 60%보다 낮아요. 진료 연수나 채용으로 받을 수 있는 환자를 늘려요',r2:'진료실 2가 열렸어요. 진료팀이 알아서 맡아요',
   slowSk:'스킬이 낮아 느려요 · 연수로 올려요',bad1:'환자가 떠나 소문이 났어요 · 시간이 지나면 빠져요',cons1:()=>'코디가 추가 진료를 권해요 · '+CONS.sec+'초 뒤 자동',
   pay1:'내일 월급·임대료·세금이 나가요',full1:'대기실이 꽉 찼어요 · 체어·직원이 모자라요',raise1:'멘탈이 낮은 직원이 월급 인상을 요구해요',
   gen1:'체어 세대를 바꿀 수 있어요 · 체어 창에서',dl2:'평판 Lv10부터 질환이 2개인 환자가 와요'};
@@ -43,10 +43,13 @@ function tutUI(){
   const tg=show&&tutTarget(),ap=$('app');
   if(!tg||!ap||(tg.H===null)){if(!el.hidden){el.hidden=true;tutKey=''}return}
   const sp=$('cspot'),fg=$('cfing'),tp=$('ctip'),ra=ap.getBoundingClientRect(),txt=obOn()?tg.txt||'':t2Txt(S.t2);
-  if(tg.N){// 첫 만남 알림: 가리킬 곳 없이 위쪽 가운데 한 줄
-    const key='n'+S.t2+':'+ra.width;if(key===tutKey&&!el.hidden)return;tutKey=key;el.hidden=false;
-    sp.style.display='none';fg.style.display='none';tp.style.display='';tp.textContent=txt;const tw=tp.offsetWidth||200;
-    Object.assign(tp.style,{left:Math.round(Math.max(6,((ra.width||390)-tw)/2))+'px',top:'112px'});return}
+  if(tg.N||!obOn()&&typeof S.t2==='string'&&S.t2.startsWith('nf:')){// 첫 만남·새 기능 알림: 글은 늘 게임 화면 위쪽 알림 자리(하루 게이지 바로 아래)에 두고, 단추는 손가락 없이 테두리만 반짝여요
+    // 23판(오너 사진): 글이 단추 옆에 붙어 HUD 단추·글을 덮고 손가락이 다른 줄을 가리키던 것을 고쳐요
+    const hb=tg.H&&tg.H.getBoundingClientRect?tg.H.getBoundingClientRect():null,rc=cv.getBoundingClientRect(),k=rc.width/(cv.width/K||1),sy=Math.round(Math.max(rc.top-ra.top+(Y.gauge+4)*k,rc.top-ra.top+52));
+    const key='n'+S.t2+':'+ra.width+':'+sy+(hb?':'+Math.round(hb.left)+','+Math.round(hb.top)+','+Math.round(hb.width):'');if(key===tutKey&&!el.hidden)return;tutKey=key;el.hidden=false;
+    fg.style.display='none';sp.style.display=hb?'':'none';if(hb)Object.assign(sp.style,{left:Math.round(hb.left-ra.left-3)+'px',top:Math.round(hb.top-ra.top-3)+'px',width:Math.round(hb.width+6)+'px',height:Math.round(hb.height+6)+'px'});
+    tp.style.display='';tp.textContent=txt;const tw=tp.offsetWidth||200;
+    Object.assign(tp.style,{left:Math.round(Math.max(6,((ra.width||390)-tw)/2))+'px',top:sy+'px'});return}
   sp.style.display='';fg.style.display='';tp.style.display=txt?'':'none';
   if(tg.H&&tg.H!==tutSc){tutSc=tg.H;if(tg.H.closest&&tg.H.closest('#sbody,#mbox')&&tg.H.scrollIntoView)tg.H.scrollIntoView({block:'center'})}// 21.0.x: 시트·창 안 단추는 보이게 굴림
   let r;
@@ -79,14 +82,13 @@ const HQ={
   day:()=>`하루는 실제 ${DAY/60000}분이에요. 매월 1일에 월급·임대료·세금이 나가요.<br>응급 환자는 직접 빨리 옮기면 진료비 ×3이에요.`,
   boss:()=>`직원과 별도로 부원장(최대 ${VICE.num}명)을 영입하면 자리를 비운 동안에도 병원이 더 오래 자동으로 돌아가요.`,
   job:()=>`직군을 고르면 그 직군만 와요. 지원자는 최대 ${JOB.max}명까지 기다려요.`,
-  pay:()=>`멘탈이 낮은 직원은 퇴사하거나 월급 인상을 요구해요.<br>월 임대료·관리비 ${fmt(rentOf())} · 세금은 지난달 수입의 ${Math.round(SPEND.tax*100)}%예요.<br>체어 1개당 의사 1명, 의사 1명당 위생사 2명. 배치는 진료실, 코디는 접수 데스크를 눌러요.`,
+  pay:()=>`멘탈이 낮은 직원은 퇴사하거나 월급 인상을 요구해요.<br>월 임대료·관리비 ${fmt(rentOf())} · 세금은 지난달 수입의 ${Math.round(SPEND.tax*100)}%예요.<br>직원은 진료팀(페이원장 1·위생사 2·조무사 1)으로 자동으로 묶여요. 코디는 접수 데스크를 눌러요.`,
   rate:()=>`지금 평판에서 오는 환자 중 바로 받을 수 있는 비율이에요.<br>못 받는 환자가 떠나면 나쁜 소문이 쌓여 환자 유입·진료비가 줄어요(최대 ${BAD.max}).`,
   wait:()=>'연령별 참는 시간<br>'+Object.values(AGE).map(a=>a.n+' '+Math.round(a.pat*(1+.15*(wL()-1)))+'초').join(' · '),
   promo:'한 번에 하나만 켜져요. 같은 홍보를 또 사면 효과는 2번까지 겹치고 그 뒤로는 기간만 늘어요.<br>다른 홍보를 사면 지금 홍보를 바꿔요.',
   rec:()=>`하루는 실제 ${DAY/60000}분, 끝날 때마다 정산해요.<br>평판 레벨마다 진료비 +${Math.round(REPFEE*100)}% · 오는 환자 +${Math.round(LOAD.rl*100)}%. 진료실 2는 평판 Lv ${ROOM_LV[1]}, 3은 Lv ${ROOM_LV[2]}에 열려요.`,
   chair:'세대를 바꾸면 시트·무영등·카메라가 저절로 올라요.<br>올리기 버튼은 길게 누르면 연달아 사요. 진료실 직원 한 팀이 그 줄 체어를 모두 맡아요.',
-  aide:()=>`켜면 간호조무사가 검사·정리·스케일링 같은 위생사 단계도 해요. 월급이 싸요.<br><b style="color:#ffb0a0">위험(불법): 하루 적발 약 ${(AIDE.catch*100).toFixed(1)}%. 진료실 2가 열린 뒤부터, 첫 적발은 경고, 그다음은 조무사 퇴사·벌금·평판 하락.</b>`,
-  st_stamina:'체력: 오후(하루 60% 뒤)에 덜 지쳐요 · 자리 비운 동안 수익',st_mental:'멘탈: 그 진료실 대기 환자 인내심',st_skill:'손재주: 스킬 경험치 배수 · 스킬 부족 감속 완화',st_politics:'정치력: 그 진료실 진료비'};
+  st_stamina:'체력: 오후(하루 60% 뒤)에 덜 지쳐요 · 자리 비운 동안 수익',st_mental:'멘탈: 치과 전체 대기 환자 인내심',st_skill:'손재주: 스킬 경험치 배수 · 스킬 부족 감속 완화',st_politics:'정치력: 그 팀 진료비'};
 let hqOpen='',hqEl=null;
 const hq=k=>`<button class="hq" data-act="hq:${k}" aria-label="자세히" title="자세히"><img src="assets/v2/fx/ui/help_${hqOpen===k?1:0}.png" width="13" height="13" alt="?"></button>`;
 function hqClose(){const b=$('hqb');if(b)b.hidden=true;if(hqEl&&hqEl.querySelector){const i=hqEl.querySelector('img');if(i)i.src='assets/v2/fx/ui/help_0.png'}hqOpen='';hqEl=null}

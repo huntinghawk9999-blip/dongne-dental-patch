@@ -5,6 +5,7 @@ PICTURE: 캔버스에 그린 픽셀 치과(체어, 조명, 직원, 환자)가 �
 COLOUR and TYPE: 민트 벽 + 짙은 청록 테두리 + 진료비 금색, Do Hyeon 한 가지
 LAYOUT: 9:16 세로 틀, 위 정보줄, 가운데 진료 화면, 아래 메뉴, 시트는 아래에서 올라옴
 */
+@font-face{font-family:"Do Hyeon";src:url("../assets/fonts/DoHyeon-Regular.ttf") format("truetype");font-display:swap}/* SIL OFL 1.1, assets/fonts/OFL.txt */
 :root{--bg:#0b2a27;--ink:#12403c;--mint:#bfe9df;--teal:#1e7a6e;--gold:#ffc94a;--paper:#f6fbf9;--coral:#ff7a6b;--grey:#9fb3ae;color-scheme:light;--H:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -182,4 +183,55 @@ nav button:active,.sndb:active{transform:translateY(2px)}
 #bugb img{width:18px;height:18px;image-rendering:pixelated}
 #errn{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:5;background:var(--ink);color:#fff;border:2px solid var(--gold);padding:6px 8px;font-size:14px;display:flex;gap:6px;align-items:center;max-width:94%;flex-wrap:wrap}
 #errn[hidden]{display:none}
+#updn{flex:none;display:flex;gap:6px;align-items:center;font-size:14px;line-height:1.2;color:var(--ink);background:#fff3c4;border-bottom:2px solid var(--ink);padding:4px 8px}#updn span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#updn .btn{min-height:32px;font-size:14px;padding:3px 8px}#updn[hidden]{display:none}
 #errn .btn{min-height:34px;font-size:14px;padding:4px 8px}
+/* 23판 인트로·대표원장 고르기 */
+#intro{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;user-select:none;-webkit-user-select:none}
+#intro.in{background:#000;cursor:pointer}#intro canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+#intro.sel{background:#f5f1e6;color:var(--ink)}#intro .dh{margin:0;font-size:22px}
+#intro .dp{display:flex;gap:10px;justify-content:center;width:100%;max-width:460px}
+#intro .dc{flex:1;max-width:210px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px;background:#fff;border:2px solid var(--ink);border-radius:10px;font:inherit;font-size:14px;line-height:1.3;color:inherit;transition:transform .15s,opacity .15s;cursor:pointer}
+#intro .dc img{width:100%;height:auto;border-radius:6px}#intro .dp:has(.on) .dc:not(.on){opacity:.65}
+#intro .dc.on{transform:scale(1.07);border-color:#e06a3a;box-shadow:0 0 0 3px #ffcf6a}
+#intro .dgo{min-width:200px;font-size:18px}#intro .dgo:disabled{opacity:.45}
+
+/* 23판 스킬 아이콘(24px 틀·등급 테두리·레벨 점)과 반투명 설명창 */
+.skrow{display:flex;align-items:center;flex-wrap:wrap;gap:0;margin-top:3px}
+.ski{position:relative;display:inline-block;width:32px;height:32px;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.ski>.skg,.ski>.skgi{position:absolute;left:3px;top:3px;width:26px;height:26px}
+.ski>.skf,.ski>.skfa{position:absolute;left:4px;top:4px;width:24px;height:24px}
+.skfa{background-size:24px 24px;-webkit-mask-size:24px 24px;mask-size:24px 24px;image-rendering:pixelated}
+.ski>.skin{position:absolute;left:6px;top:6px;width:20px;height:20px;overflow:hidden;background:#2a2350}
+.sh-circle{clip-path:circle(50%)}.sh-square{clip-path:inset(0)}.sh-hex{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.sh-shield{clip-path:polygon(0 0,100% 0,100% 58%,50% 100%,0 58%)}.sh-bubble{clip-path:polygon(0 0,100% 0,100% 78%,42% 78%,18% 100%,22% 78%,0 78%)}
+.sh-diamond{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}.sh-cutsq{clip-path:polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%)}
+.sh-flag{clip-path:polygon(0 0,100% 0,80% 40%,100% 80%,0 80%)}
+.skspk{position:absolute;right:3px;top:3px;width:2px;height:2px;background:#fff}
+.skdots{position:absolute;left:6px;bottom:2px;display:flex;gap:1px}.skdots i,.skdots img{width:3px;height:3px;display:block;image-rendering:pixelated}
+.skdots i.dw{background:#fff}.skdots i.dg{background:#ffd34a}.skdots .d0{background:#2a2350}
+.skace{position:absolute;right:0;top:0;image-rendering:pixelated}
+#skt{position:fixed;z-index:90;max-width:200px;background:rgba(16,20,48,.85);color:#fff;padding:5px 8px;border-radius:4px;font-size:12px;line-height:1.4;pointer-events:auto}
+#skt[hidden]{display:none}#skt small{color:#cfd6ff;font-size:11px}
+
+/* 23판 기종별 화면(오너 S24+ 사진, tools/devices/check.js로 판마다 검사)
+   HUD는 글꼴·폭과 상관없이 2줄 고정: 1줄 돈·평판·보석/진료력, 2줄 소리·?·배속·날짜. 넘치는 글은 말줄임(…)
+   좁은 틀(400px 이하)은 '평판'·'눌러 올리기'·'소리 켬' 글을 빼고 아이콘만, 낮은 틀(700px 이하)은 여백을 줄여요 */
+#app{container:app/size}
+#top{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px;padding:6px 10px;min-height:0}
+#top .hr1,#top .hr2{display:flex;align-items:center;gap:6px;min-width:0}
+#top #mbtn{flex:none}
+#top #rbtn{flex:0 1 auto;min-width:0;margin-left:0}
+#rbtn .sub{display:block;overflow:hidden;text-overflow:ellipsis}
+#top #gs{flex:none;margin-left:auto}
+#top .hr2 .sndb{margin-left:0;flex:none}
+#top .r{flex:1 1 0;min-width:0;margin-left:auto;text-align:right;line-height:1.15}
+#top .r .sub{overflow:hidden;text-overflow:ellipsis;font-size:13px}
+#ctip{max-width:calc(100% - 12px);white-space:normal;text-align:center}
+/* 부가 창: 더 내릴 내용이 있으면 위·아래 그림자로 보여 줘요 */
+#extra{background:linear-gradient(var(--paper) 30%,rgba(246,251,249,0)) top/100% 24px no-repeat local,linear-gradient(rgba(246,251,249,0),var(--paper) 70%) bottom/100% 24px no-repeat local,radial-gradient(farthest-side at 50% 0,rgba(0,0,0,.22),transparent) top/100% 10px no-repeat scroll,radial-gradient(farthest-side at 50% 100%,rgba(0,0,0,.28),transparent) bottom/100% 10px no-repeat scroll,var(--paper)}
+#extra:empty{display:none}#app:has(#extra:empty){background:var(--bg)}/* 아직 열린 카드가 없으면 빈 띠 대신 숨겨요 */
+#top #stars2{display:none}
+@container app (max-width:440px){#top #stars{display:none}#top #stars2{display:block}#money{font-size:22px}#top .wl{display:none}#top .sndb{min-width:46px}}
+@container app (max-height:700px){#top{padding:4px 8px;gap:2px}.sndb{min-height:40px}nav{padding:5px 8px 6px}nav button{min-height:40px}#goal{padding:3px 10px}}
+#skt::before{content:'';position:absolute;top:calc(var(--ty,20px) - 5px);border:5px solid transparent}
+#skt.skr::before{left:-10px;border-right-color:rgba(16,20,48,.85)}#skt.skl::before{right:-10px;border-left-color:rgba(16,20,48,.85)}

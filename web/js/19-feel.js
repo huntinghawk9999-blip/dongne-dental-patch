@@ -31,7 +31,11 @@ const NG=[{n:'평판 Lv2 올리기',ok:()=>rlv()>=2,go:'repbuy'},
   {n:'3번째 체어 들이기',ok:()=>chairs0()>=3,go:'tab:rooms'},
   {n:'평판 Lv12: 진료실 2 열기',ok:()=>!!(S.rooms[1]&&S.rooms[1].open),go:'repbuy'},
   {n:'진료력 1만 돌파',ok:()=>clinicScore()>=10000,go:'score'}];
-function ngTick(){if(obOn()||S.intro)return;let got=[];while((S.ng||0)<NG.length&&NG[S.ng||0].ok()){const i=S.ng||0;if(gemGive(FEEL.ng.gem,'다음 목표: '+NG[i].n,'ng'+i))got.push(NG[i].n);S.ng=i+1}
+// 23판: 옛 저장(migrate의 ngMig)은 이미 이룬 마지막 목표까지 한 번에 넘겨요. 앞의 못 한 초보 목표(예: 코디)는 건너뛰고, 이룬 목표 보석은 한 줄로 모아 줘요
+function ngMig(){delete S.ngMig;const a=S.ng||0;let m=-1;NG.forEach((g,i)=>{if(i>=a&&g.ok())m=i});if(m<a)return;
+  gemS();let n=0,c=0;for(let i=a;i<=m;i++)if(NG[i].ok()&&!S.gemOnce['ng'+i]){S.gemOnce['ng'+i]=1;n+=FEEL.ng.gem;c++}
+  S.ng=m+1;if(n)gemGive(n,'지난 목표 '+c+'개 정리');save()}
+function ngTick(){if(obOn()||S.intro)return;if(S.ngMig)ngMig();let got=[];while((S.ng||0)<NG.length&&NG[S.ng||0].ok()){const i=S.ng||0;if(gemGive(FEEL.ng.gem,'다음 목표: '+NG[i].n,'ng'+i))got.push(NG[i].n);S.ng=i+1}
   if(got.length){feel(4);toast('목표 달성! '+got[got.length-1]+' · 보석 +'+FEEL.ng.gem*got.length);save()}}
 function ngTxt(){const i=S.ng||0,x=exS(),g=(x.goals||[]).find(g=>!g.got&&g.k!=='zero'),td=g&&ulOn('goals')?' · 오늘: '+goalTxt(g)+' '+g.c+'/'+g.n:'';
   if(i<NG.length)return '다음 목표: '+NG[i].n+td;

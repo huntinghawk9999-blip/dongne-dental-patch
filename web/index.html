@@ -5,19 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>동네치과 원장님</title>
 <meta name="claude:search" content="동네치과 원장님은 세로 화면으로 하는 픽셀 그래픽 치과 경영 게임의 시제품이에요. 위쪽 대기실 환자를 가운데 3×3 체어 칸(한 줄이 진료실 하나)으로 끌어다 놓으면 진료 막대가 저절로 차고, 진료비로 체어·진료실·직원을 키우며 월급·임대료·세금과 돌발 이벤트를 꾸려 가요. 게임 하루는 5분이고, 파헬벨 카논을 8비트로 편곡한 배경음과 직접 눌러 보는 안내가 있어요. 자리를 비워도 직원이 진료를 이어가 정산을 받아요.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div id="app">
   <div id="stage"><canvas id="cv" aria-label="치과 화면: 위 3·2·1진료실, 아래 대기실, 맨 아래 하루 게이지"></canvas><div id="toast" role="status"></div><div id="scst" aria-hidden="true"></div><button id="bugb" data-act="bug:corner" aria-label="버그·건의 보내기" title="버그·건의 보내기" hidden><img id="bugi" src="assets/v2/fx/ui/bug_0.png" width="18" height="18" alt="제보"></button><div id="errn" role="alert" hidden>문제가 생겼어요. 알려 주시면 고칠게요 <button class="btn alt" data-act="bug:err">제보하기</button><button class="btn ghost" data-act="errx">닫기</button></div></div>
   <header id="top">
-    <button id="mbtn" data-act="stats" aria-label="게임 기록 보기"><div id="money">0원</div><div class="sub" id="bad" style="color:#ff9b90" hidden></div></button><button id="rbtn" data-act="repbuy" aria-label="평판 올리기"><div class="sub" id="stars">평판 0</div></button><div id="gs"><button id="gbtn" data-act="gem" aria-label="보석"><span class="sub" id="gem">0</span></button><button id="sbtn" data-act="score" aria-label="진료력 보기"><img id="scico" src="assets/v2/score/shield.png" width="16" height="16" alt=""><span class="sub" id="score">0</span><span id="scfx" aria-hidden="true"></span></button></div>
-    <button id="snd" class="sndb" aria-pressed="true">소리 켬</button><button id="hbtn" class="sndb" data-act="help" aria-label="도움말"><img class="ico" src="assets/v2/ui/hud/ico_help.png" alt="?"></button><button id="spd" class="sndb sp" data-act="spd" aria-pressed="false">×1</button><button id="treset" class="sndb tb" data-act="reset" hidden><img class="ico" src="assets/v2/ui/hud/ico_reset.png" alt=""><span>처음부터<small>테스트</small></span></button><div class="r"><div class="sub" id="day">1일차</div><div class="sub" id="cap">방치 상한 2시간</div></div>
+    <div class=hr1><button id="mbtn" data-act="stats" aria-label="게임 기록 보기"><div id="money">0원</div><div class="sub" id="bad" style="color:#ff9b90" hidden></div></button><button id="rbtn" data-act="repbuy" aria-label="평판 올리기"><div class="sub" id="stars">평판 0</div><div class="sub" id="stars2"></div></button><div id="gs"><button id="gbtn" data-act="gem" aria-label="보석"><span class="sub" id="gem">0</span></button><button id="sbtn" data-act="score" aria-label="진료력 보기"><img id="scico" src="assets/v2/score/shield.png" width="16" height="16" alt=""><span class="sub" id="score">0</span><span id="scfx" aria-hidden="true"></span></button></div></div>
+    <div class=hr2><button id="snd" class="sndb" aria-pressed="true">소리 켬</button><button id="hbtn" class="sndb" data-act="help" aria-label="도움말"><img class="ico" src="assets/v2/ui/hud/ico_help.png" alt="?"></button><button id="spd" class="sndb sp" data-act="spd" aria-pressed="false">×1</button><button id="treset" class="sndb tb" data-act="reset" hidden><img class="ico" src="assets/v2/ui/hud/ico_reset.png" alt=""><span>처음부터<small>테스트</small></span></button><div class="r"><div class="sub" id="day">1일차</div><div class="sub" id="cap">방치 상한 2시간</div></div></div>
   </header>
   <button id="goal" data-act="goal" hidden></button>
+  <div id="updn" role="status" hidden></div>
   <section id="extra" aria-label="부가 콘텐츠"></section>
   <div id="sheet" hidden>
     <header><h2 id="stitle">진료실</h2><button class="btn ghost" data-act="close">닫기</button></header>
@@ -27,7 +25,7 @@
     <button id="nrooms" data-tab="rooms" aria-pressed="false"><img class="ico" src="assets/v2/ui/hud/ico_rooms.png" alt="">진료실</button>
     <button id="nstaff" data-tab="staff" aria-pressed="false"><img class="ico" src="assets/v2/ui/hud/ico_staff.png" alt="">직원<span class="badge" id="nbadge" hidden></span></button>
   </nav>
-  <div id="coach" hidden><div id="cspot"></div><div id="cfing"></div><p id="ctip" role="status"></p></div><div id="hqb" hidden></div>
+  <div id="coach" hidden><div id="cspot"></div><div id="cfing"></div><p id="ctip" role="status"></p></div><div id="hqb" hidden></div><div id="skt" hidden></div>
   <div id="modal" hidden><div id="mbox" role="dialog" aria-modal="true"></div></div>
 </div>
 <script src="js/01-data.js"></script>
