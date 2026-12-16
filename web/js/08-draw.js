@@ -8,8 +8,9 @@ function pillX(t){const m=V2('ui/code/pill/'+t),k=V2('ui/code/pill_lockmark');if
   return art('pillx'+t,()=>{const c=document.createElement('canvas');c.width=m.width;c.height=m.height;const x=c.getContext('2d');x.filter='grayscale(1)';x.drawImage(m,0,0);x.filter='none';x.drawImage(k,0,0);return c})}
 function waitingRoom(){
   // 접수 데스크와 코디네이터(앞모습, 데스크 뒤)
-  const dl=deskLv(),dp=deskP(),cd=V2(dp&&dp.nm?'named/staff_front/'+dp.nm:'staff_front/desk'),dk=V2('furniture/desk');
-  if(dl&&cd){const dx=I(69),dy=J(318)+(rm()?0:(T>>5)%2*.5);put2(cd,dx,dy);
+  const dl=deskLv(),dp=deskP(),c3=ch3Id(dp),cd=V2(c3?'char_v3/'+c3+'/front':dp&&dp.nm?'named/staff_front/'+dp.nm:'staff_front/desk'),dk=V2('furniture/desk');
+  // 24.0.0: 그림 크기가 달라도 옛 코디(28×53)와 발·가운데를 맞춰요(늘이지 않음)
+  if(dl&&cd){const dx=I(69)+(28-cd.width)/4,dy=J(318)+(53-cd.height)/2+(rm()?0:(T>>5)%2*.5);put2(cd,dx,dy);
     if(dp&&tired(dp)>0){const sw=V2('ui/sweat');if(sw)put2(sw,dx+(cd.width-sw.width)/4,dy-sw.height/2)}}
   if(dk)put2(dk,I(46),J(330));
   // 22판 QA: 데스크 옆 '시설' 단추(진료실 '관리'와 같은 그림). 시설 창을 한 번 열기 전까지 손가락이 까딱여요(S.facSeen)
@@ -21,7 +22,7 @@ function waitingRoom(){
   S.queue.forEach((q,i)=>{
     if(drag&&drag.id===q.id&&drag.moved)return;
     const cx=xs[i];if(cx==null||arriving(q))return;
-    const sp=V2('patient_seat/'+pk(q))||V2('ui/code/person_'+(isKid(q)?'kid':'sit'));if(!sp)return;const x=I(cx)-sp.width/4,y=J(376)-sp.height/2;
+    const sp=(q.vil&&V2(VILART.seat(q.vil)))||V2('patient_seat/'+pk(q))||V2('ui/code/person_'+(isKid(q)?'kid':'sit'));if(!sp)return;const x=I(cx)-sp.width/4,y=J(376)-sp.height/2;
     if(sel===q.id)R(I(cx-13),J(378),13,1,C.gold);
     put2(sp,x,y);
     if(q.type==='emg'){box(I(cx)+3,y+3,5,7,C.white,{hi:false,sh:false});R(I(cx)+5,y+4,1,3,C.red);R(I(cx)+5,y+8,1,1,C.red)}
@@ -70,14 +71,21 @@ function bldBG(){
   g.globalAlpha=1;g.drawImage(am,0,0);if(pm&&fa(720,750)>0){g.globalAlpha=fa(720,750);g.drawImage(pm,0,0)}if(nt&&fa(1080,1110)>0){g.globalAlpha=fa(1080,1110);g.drawImage(nt,0,0)}g.globalAlpha=1;
   BBG.k=key;return cv}
 // 진료 직원 뒷모습(첫 의사(페이원장)는 의사 그림)
-function bkKey(s){if(s.nm&&s.nm!=='n8')return 'named/staff_back/'+s.nm;const odd=s.id%2===1;if(s.id===1)return 'staff_back/doc_m';
+// 24.0.0 원장·직원 도트 3차(v2/char_v3/{id}/front·back·back_t1·back_t2). 직원→그림 id는 여기 한곳. 되돌리려면 CH3ON=false
+// 대표원장(직원 id 1)=director_m/f(S.dir), 네임드=n1~n8, 페이원장=pay(남)·pay_f, 위생사=hyg(여)·hyg_m, 조무사=aide, 코디=coord
+// 12-16 조무사=aide, 페이원장 여=pay_f, 위생사 남=hyg_m 추가. 남녀는 옛 그림처럼 id 홀짝(홀수: 페이 여·위생사 남)
+const CH3ON=true,CH3={doc:o=>o?'pay_f':'pay',hyg:o=>o?'hyg_m':'hyg',aide:()=>'aide',desk:()=>'coord'};
+const ch3Id=s=>!CH3ON||!s?null:s.nm||(s.id===1?'director_'+(S.dir==='f'?'f':'m'):CH3[s.role]?CH3[s.role](s.id%2===1):null);
+function bkKey(s){const c=ch3Id(s);if(c)return 'char_v3/'+c+'/back';
+  if(s.nm&&s.nm!=='n8')return 'named/staff_back/'+s.nm;const odd=s.id%2===1;if(s.id===1)return 'staff_back/doc_m';
   if(s.role==='doc')return 'staff_back/doc_'+(odd?'f':'m');if(s.role==='hyg')return 'staff_back/hyg_'+(odd?'m':'f');
   if(s.role==='aide')return 'staff_back/aide_'+(odd?'m':'f');return null}
 function backImg(s){const k=bkKey(s);return k?V2(k):null}
 /// 18판: 걷기는 천천히(초당 40도트), 발걸음 그림은 0.28초마다 바꿔요(원장님: 너무 촐싹대고 빠름)
 const WV=.04;
 // 18판 애니메이션(docs/animation-plan.md): 걸은 거리 7도트마다 1→0→2→0. 0(발 모음)은 1도트 위로, 없으면 1로 대신
-function walkSp(k,dir,d){const f=[1,0,2,0][Math.floor(Math.max(0,d)/7)&3];const z=f===0&&V2('patient_walk/'+k+'_'+dir+'0');
+// 빌런(v)은 villain/walk 2장(0·1)을 같은 7도트 걸음마다 번갈아요. 없으면 일반 환자 그림
+function walkSp(k,dir,d,v){const vw=v&&V2(VILART.walk(v,dir,Math.floor(Math.max(0,d)/7)&1));if(vw)return{sp:vw,dy:0};const f=[1,0,2,0][Math.floor(Math.max(0,d)/7)&3];const z=f===0&&V2('patient_walk/'+k+'_'+dir+'0');
   return z?{sp:z,dy:-.5}:{sp:V2('patient_walk/'+k+'_'+dir+(f===2?2:1)),dy:0}}
 const SIT=.6;// 체어에 도착해 앉는 시간(초): 옆모습 0.15 → sit 0.25 → half 0.2
 // 문 열림 그림(assets/v2/ui/door_*_open·half.png)이 있으면 환자가 문을 지날 때 덧그려요. 없으면 닫힌 채로 지나가요
@@ -97,7 +105,7 @@ function arrivals(){const n=performance.now();
   for(const [q,a] of ARR){if(drag&&drag.id===q.id&&drag.moved)continue;
     const e=(n-a.t)*WV,up=e<a.d1,y=up?448-e:392,x=up?152:152+Math.sign(a.cx-152)*(e-a.d1);
     doorArt('front',y);
-    const ws=walkSp(pk(q),up?'back':'side',e);let sp=ws.sp;if(!sp)continue;if(!up&&a.cx<152)sp=flip(sp);
+    const ws=walkSp(pk(q),up?'back':'side',e,q.vil);let sp=ws.sp;if(!sp)continue;if(!up&&a.cx<152)sp=flip(sp);
     put2(sp,I(x)-sp.width/4,J(y)-sp.height/2+ws.dy)}}
 function walkOut(){const n=performance.now();arrivals();
   for(let i=WO.length-1;i>=0;i--){const w=WO[i],st=n-w.t,e=Math.max(0,st-450)*WV,rt=rtop(w.ri),x0=CHX[w.ci]+10,xr=330,y0=rt+93,d1=xr-x0,d2=452-y0,k=pk(w.p);
@@ -105,7 +113,7 @@ function walkOut(){const n=performance.now();arrivals();
     // 일어서기: half 0.15 → sit 0.15 → 옆모습 0.15초 뒤 걸어 나가요
     if(st<300){const cs=V2('chair_seat_s/'+k+(st<150?'_half':'_sit'));if(cs){put2(flip(cs),I(CHX[w.ci]),J(rt+19));continue}}
     const x=e<d1?x0+e:xr,y=e<d1?y0:y0+(e-d1);if(e>=d1)doorArt('exit',y);
-    const ws=walkSp(k,e<d1?'side':'front',st<450?3:e);if(!ws.sp)continue;
+    const ws=walkSp(k,e<d1?'side':'front',st<450?3:e,w.p.vil);if(!ws.sp)continue;
     put2(ws.sp,I(x),J(y)-ws.sp.height/2+ws.dy)}}
 
 function cellArt(ri,ci){
@@ -117,12 +125,12 @@ function cellArt(ri,ci){
   // 18판 QA B1: 걷기·앉기는 게임 상태(ch.walk 남은 초)를 따라가요(2배속·정지와 맞음). 마지막 SIT초는 앉는 동작
   const rem=busy&&ch.walk>0&&ch.walk0?ch.walk:0,wt=Math.max(.01,(ch.walk0||0)-SIT),wa=rem>SIT?Math.min(1,(ch.walk0-rem)/wt):1,se=rem>0&&rem<=SIT?SIT-rem:null,seated=busy&&!rem,k=busy?pk(ch.p):'';
   const cname=!busy?'empty':seated?k:rem>SIT?(wa>.95?'empty_up':wa>.85?'empty_half':'empty'):se<.15?'empty_up':se<.4?k+'_sit':k+'_half';
-  const cs=V2('chair_seat_s/'+cname)||V2('chair_seat_s/'+(seated||se>=.15?k:'empty'));
+  const cs=(seated&&ch.p.vil&&V2(VILART.chair(ch.p.vil)))||V2('chair_seat_s/'+cname)||V2('chair_seat_s/'+(seated||se>=.15?k:'empty'));
   // 21판: 2세대부터 빈 체어·환자 누운 체어는 세대 그림(gen{g}, 환자 종류별 gen{g}_pat_{k}, 없으면 gen{g}_pat). 앉고 일어나는 중간 그림은 지금 그림
   const gn=(pt(ch),ch.g>1)?(cname==='empty'?V2('chair_gen/gen'+ch.g):seated?(V2('chair_gen/gen'+ch.g+'_pat_'+k)||V2('chair_gen/gen'+ch.g+'_pat')):null):null;
   if(gn||cs)put2(flip(gn||cs),I(CHX[ci]),J(rt+19));
   if(ch.swapT&&Date.now()-ch.swapT<800){const sw=V2('chair_gen/ui/swap'+Math.min(3,Math.floor((Date.now()-ch.swapT)/200)));if(sw)put2(flip(sw),I(CHX[ci]),J(rt+19))}
-  if(busy&&(rem>SIT||se!=null&&se<.15)){const d=(CHX[ci]-30)*wa,ws=walkSp(k,'side',se!=null?3:d);if(ws.sp){const px=10+(CHX[ci]-20)*wa;put2(ws.sp,I(px),J(rt+93)-ws.sp.height/2+ws.dy)}}
+  if(busy&&(rem>SIT||se!=null&&se<.15)){const d=(CHX[ci]-30)*wa,ws=walkSp(k,'side',se!=null?3:d,ch.p.vil);if(ws.sp){const px=10+(CHX[ci]-20)*wa;put2(ws.sp,I(px),J(rt+93)-ws.sp.height/2+ws.dy)}}
   // 이 체어를 실제로 맡은 직원만 체어 왼쪽에 뒷모습으로(체어 위에 그림)
   // 18판 애니메이션: 진료 중엔 t1↔t2 0.4초씩 4번 뒤 0.6초 쉼, 쉴 땐 1.2초 주기로 1도트 숨쉬기(직원마다 시작이 달라요)
   if(wh&&wh.role!=='desk'){let si=backImg(wh),dy=0;const n=performance.now();
@@ -181,7 +189,7 @@ function scene(){
   if(pq)S.rooms.forEach((r,ri)=>{if(!r.open)return;for(let ci=0;ci<r.n;ci++){const c=cell(ri,ci),ok=!r.ch[ci].p&&fits(ri,ci,pq);if(ok){b.fillStyle=C.gold;b.fillRect(c.x,c.y,c.w,1);b.fillRect(c.x,c.y+c.h-1,c.w,1);b.fillRect(c.x,c.y,1,c.h);b.fillRect(c.x+c.w-1,c.y,1,c.h)}else{b.fillStyle='rgba(6,29,27,.58)';b.fillRect(c.x,c.y,c.w,c.h)}}});
   if(drag&&drag.moved){const q=S.queue.find(q=>q.id===drag.id);if(q){
     const h=hit(drag);if(h&&h.ri>=0&&S.rooms[h.ri].open&&h.zone==='cell'&&h.ci<S.rooms[h.ri].n){const ok=!S.rooms[h.ri].ch[h.ci].p&&fits(h.ri,h.ci,q);const c=cell(h.ri,h.ci);b.strokeStyle=ok?C.gold:C.red;b.lineWidth=1;b.strokeRect(c.x+.5,c.y+.5,c.w-1,c.h-1);b.strokeRect(c.x+1.5,c.y+1.5,c.w-3,c.h-3)}
-    const sp=V2('patient_seat/'+pk(q))||V2('ui/code/person_'+(isKid(q)?'kid':'sit'));if(sp)put2(sp,drag.x-sp.width/4,drag.y-sp.height/4)}}
+    const sp=(q.vil&&V2(VILART.seat(q.vil)))||V2('patient_seat/'+pk(q))||V2('ui/code/person_'+(isKid(q)?'kid':'sit'));if(sp)put2(sp,drag.x-sp.width/4,drag.y-sp.height/4)}}
   if(typeof feelDraw==='function')feelDraw();
   tutArt();
 }

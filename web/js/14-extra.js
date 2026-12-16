@@ -141,7 +141,7 @@ const guRew=()=>Math.round(Math.max(EX2.gu.min,avgDay()*EX2.gu.pct)/1000)*1000;
 const semCost=(o,t)=>Math.round(trainCost(o,t)*EX2.gu.lecX/1000)*1000;// 초빙 강사 출장 세미나: 연수비(원장 공부 할인 포함)×0.7, 즉시 +1, 자리 비움 없음
 function guTick(){const s=ex2(),n=Date.now(),g=s.gu;
   if(g){if(g.until>n||adRun||(g.k==='lec'&&semOpen&&!$('modal').hidden))return;s.gu=null;s.gm={k:g.k,t:n};semOpen=0;s.guN=n+guGap();return}
-  if(!s.guN)s.guN=n+guGap();if(n<s.guN||obOn()||!ulOn('guest')||S.intro)return;
+  if(!s.guN)s.guN=n+guGap();if(n<s.guN||obOn()||!ulOn('guest')||S.intro||(S.vil&&S.vil.sd===dayNo()))return;// 24.0.0: 빌런이 온 날은 깜짝 손님 없음
   s.gu={k:S.rooms[2]&&S.rooms[2].open&&Math.random()<EX2.gu.lec?'lec':pick(Object.keys(GUEST)),until:n+EX2.gu.life*1000};newsAdd(s.gu.k==='lec'?'초빙 강사가 왔어요':GUEST[s.gu.k])}
 function guDone(){const s=ex2();s.gu=null;semOpen=0;s.guN=Date.now()+guGap();save();exRender(1)}
 function semHTML(){const L=S.staff.filter(o=>o.tk&&!o.temp&&!trainOn(o)&&trainList(o).length);

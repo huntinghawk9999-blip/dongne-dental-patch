@@ -55,7 +55,7 @@ function obTg(){const o=S.ob;
 const INTRO={n:64,loop:58,short:54,cap:3000,stall:2000,dtMax:100,hint:300,tapGap:300,ms:i=>i<36?80:i<42?83:i===42?600:i<47?83:i===47?166:i<54?100:i<58?83:300,
   // 프레임 k=[기준 프레임,x,y]: 기준(-1=빈 판) 위에 fNN.webp(무손실, 바뀐 칸만 잘라 투명 처리)를 (x,y)에 덮어요. [j]만 있으면 j와 같은 그림(파일 없음). f54부터는 f54 이후만 기준으로 써요(짧은 인트로)
   d:[[-1,0,0],[-1,0,0],[-1,0,0],[-1,0,0],[-1,0,0],[-1,0,0],[5,0,18],[6,0,359],[7,0,258],[8,5,18],[9,16,359],[10,26,359],[7,0,18],[12,46,359],[13,57,359],[14,20,18],[15,77,258],[16,88,359],[17,21,18],[18,108,359],[19,93,258],[20,22,18],[21,139,359],[22,149,359],[17,21,18],[24,170,359],[25,180,359],[26,24,18],[27,93,258],[28,211,359],[29,25,18],[30,232,379],[31,93,258],[32,26,18],[33],[33],[-1,0,0],[-1,0,0],[-1,0,0],[-1,0,0],[-1,0,0],[-1,0,0],[41],[41,15,177],[41],[41,15,177],[41,15,177],[41,15,177],[47,43,173],[47,41,171],[47,40,171],[48],[49],[50],[-1,0,0],[54,0,0],[54,0,0],[54,0,0],[57,115,321],[57,115,323],[58],[59],[58],[59]]};
-const DIRL={m:'드릴 소리보다 웃음소리가 큰 치과를 만들 거예요!',f:'충치엔 단호하게, 환자에겐 다정하게. 그게 제 원칙이에요.'};
+const DIRL={m:'남자',f:'여자'};// 24판: 소개 문구 삭제(그림만 꽉 차게)
 const IN={m:null,full:false,f:0,t:0,last:0,pick:null,el:null,cv:null,im:[],c:[],dr:-1,bad:[],ws:0,tt:0,hs:false,hint:null,selAt:0};
 function inStart(){IN.full=!S.dir&&!!S.ob&&!S.served&&!S.introSeen;IN.m='intro';IN.f=IN.full?0:INTRO.short;IN.t=0;IN.last=0;IN.pick=null;IN.dr=-1;IN.bad=[];IN.ws=0;IN.tt=0;IN.hs=false;S.intro=true;inLoad(IN.f);inDom();audioStart();OP.unl=0;opPlay('i')}// 소리: 처음 탭 전이면 조용히 기다렸다가 탭하면 나요
 // 앞 프레임부터 셋씩 차례로 받아요(전부 기다리지 않고, 받은 데까지 재생)
@@ -98,7 +98,7 @@ function inDom(){const b=document.body;if(!b||!b.appendChild)return;let e=IN.el;
   if(!e){e=IN.el=document.createElement('div');e.id='intro';b.appendChild(e);e.addEventListener('click',inClick)}
   if(IN.m==='intro'){e.className='in';e.setAttribute('aria-label','인트로. 누르면 넘어가요');e.innerHTML='<canvas width="260" height="390"></canvas><p class="ih">누르면 넘어가요</p>';IN.cv=e.firstChild;IN.hint=e.lastChild||null;IN.hs=null;inHint();inFit();return}
   e.className='sel';e.setAttribute('aria-label','대표원장 고르기');IN.cv=IN.hint=null;
-  e.innerHTML=`<p class="dh">대표원장을 골라 주세요</p><div class="dp">${['m','f'].map(k=>`<button class="dc" data-d="${k}" aria-pressed="false"><img src="assets/v2/illust/director_${k}.webp" width="400" height="600" alt="${k==='m'?'남자':'여자'} 대표원장"><span>${DIRL[k]}</span></button>`).join('')}</div><button class="btn dgo" disabled>이 원장으로 시작</button>`}
+  e.innerHTML=`<p class="dh">눌러서 대표원장 선택</p><div class="dp">${['m','f'].map(k=>`<button class="dc" data-d="${k}" aria-pressed="false"><img src="assets/v2/illust/director_${k}.webp" width="400" height="600" alt="${DIRL[k]} 대표원장"></button>`).join('')}</div><button class="btn dgo" disabled>이 원장으로 시작</button>`}
 // 고르기 화면이 뜬 뒤 tapGap 동안은 탭을 무시해요(건너뛰던 연타가 카드에 떨어지지 않게)
 function inClick(ev){if(IN.m==='intro')return inTap();if(Date.now()-IN.selAt<INTRO.tapGap)return;const t=ev.target,c=t.closest&&t.closest('[data-d]');if(c)dirPick(c.dataset.d);else if(t.closest&&t.closest('.dgo'))dirGo()}
 if(typeof addEventListener==='function')addEventListener('resize',inFit);

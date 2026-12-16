@@ -1,7 +1,7 @@
 // 메뉴 시트·버튼·창
 // ---------- 시트와 버튼 ----------
 let tab=null,tswSel=null;// tswSel: 23.0.0 자리 바꾸기 첫 번째로 고른 직원
-function openSheet(t,ri){tab=t;if(t==='staff'){S.appSeen=true}if(t==='fac')S.facSeen=1;$('sheet').hidden=false;if(typeof hqClose==='function')hqClose();renderSheet();hqAuto();document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tab===t));if(ri>=0){const el=document.getElementById('room'+ri);el&&el.scrollIntoView({block:'start'})}}
+function openSheet(t,ri){tab=t;if(t==='staff'){S.appSeen=true}if(t==='fac')S.facSeen=1;{const sh=$('sheet'),nv=document.querySelector&&document.querySelector('nav');sh.hidden=false;const ap=$('app');if(nv&&ap&&nv.offsetHeight&&nv.getBoundingClientRect)sh.style.bottom=Math.max(0,Math.round(ap.getBoundingClientRect().bottom-nv.getBoundingClientRect().top))+'px'}if(typeof hqClose==='function')hqClose();renderSheet();hqAuto();document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tab===t));if(ri>=0){const el=document.getElementById('room'+ri);el&&el.scrollIntoView({block:'start'})}}
 function closeSheet(){tab=null;$('sheet').hidden=true;if(typeof hqClose==='function')hqClose();if(typeof skTipClose==='function')skTipClose();document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed','false'))}
 const B=(act,label,sub,dis,cls,hold)=>`<button class="btn ${cls||''}" data-act="${act}"${hold?' data-hold="1"':''}${dis?' disabled':''}>${label}${sub?'<small>'+sub+'</small>':''}</button>`;
 function roomsHTML(){
@@ -57,7 +57,7 @@ function facHTML(){const dk=deskP(),dks=S.staff.filter(s=>s.role==='desk'),no='�
   <div class="card"><h3>코디네이터 배치 <small>${dk?'근무 중':'비어 있음'}</small></h3><p>코디네이터가 데스크에 있어야 대기실·접수 데스크 업그레이드를 할 수 있고 그 효과도 켜져요. 비어 있으면 Lv1 기준으로 돌아가요.</p>${dks.length?dks.map(drow).join(''):'<p class="muted">코디네이터가 없어요. 직원 메뉴에서 데스크 코디네이터를 채용해 주세요.</p>'}</div>
   <div class="card"><h3>대기실 ${hq('wait')} <small>Lv ${S.wLv}${dk?'':' · 효과 꺼짐'}</small></h3><p>의자 ${seats()}개, 환자가 참는 시간 ${Math.round((1+.15*(wL()-1))*100)}%</p><p class="muted">${Object.values(AGE).map(a=>a.n+' '+Math.round(a.pat*(1+.15*(wL()-1)))+'초').join(' · ')}</p>${B('w','대기실 꾸미기',S.wLv>=MAX.w?'최고 단계':!dk?no:'의자 +1, 인내심 +15% · '+fmt(cost.w()),S.wLv>=MAX.w||!dk||S.money<cost.w())}</div>
   <div class="card"><h3>접수 데스크 <small>Lv ${S.dLv}${dk?'':' · 효과 꺼짐'}</small></h3><p>자리를 비워도 ${offTxt()}까지 수익이 쌓여요${vicesA().length?' (부원장 +'+hms((offH()-capH())*3600000)+' 포함)':''}. 오는 환자 +${Math.round(LOAD.desk*(dL()-1)*100)}%</p>${B('d','접수 데스크 업그레이드',S.dLv>=MAX.d?'최고 단계':!dk?no:'방치 상한 +10분 · '+fmt(cost.d()),S.dLv>=MAX.d||!dk||S.money<cost.d())}</div>
-  <div class="card"><h3>병원 홍보${promoOn()?' <small>'+PROMO[S.promo.k].n+(promoN(S.promo)>1?' ×2':'')+' 중 · '+hm(S.promo.until-Date.now())+' 남음</small>':''}</h3><p>돈을 내고 일정 기간 환자가 더 빨리 와요. 한 번에 하나만 켜져요. 같은 홍보를 또 사면 효과는 2번까지만 겹치고 그 뒤로는 기간만 늘어요. 다른 홍보를 사면 지금 홍보를 바꿔요.</p><p class="muted">체어·직원이 모자라면 대기실이 차서 기다리다 돌아가는 환자도 늘어요.</p>${Object.entries(PROMO).map(([k,p])=>{const c=promoCost(k),lock=rlv()<p.rl;return B('promo:'+k,p.n,lock?'평판 Lv '+p.rl+'부터':'환자 유입 +'+Math.round(p.x*100)+'% · '+p.days+'일('+p.days*DAY/60000+'분) · '+fmt(c),lock||S.money<c)}).join('')}</div>
+  <div class="card"><h3>병원 홍보${promoOn()?' <small>'+PROMO[S.promo.k].n+(promoN(S.promo)>1?' ×2':'')+' 중 · '+hm(S.promo.until-Date.now())+' 남음</small>':''}</h3><p>돈을 내고 일정 기간 환자가 더 빨리 와요. 한 번에 하나만 켜져요. 같은 홍보를 또 사면 효과는 2번까지만 겹치고 그 뒤로는 기간만 늘어요. 다른 홍보를 사면 지금 홍보를 바꿔요.</p><p class="muted">체어·직원이 모자라면 대기실이 차서 기다리다 돌아가는 환자도 늘어요.</p>${Object.entries(PROMO).map(([k,p])=>{const c=promoCost(k),lock=rlv()<p.rl;return B('promo:'+k,p.n,lock?'평판 Lv '+p.rl+'부터':promoTxt(k)+' · '+p.days+'일('+p.days*DAY/60000+'분) · '+fmt(c),lock||S.money<c)}).join('')}</div>
   <div class="card"><h3>기록</h3><p>진료한 환자 ${S.served.toLocaleString('ko-KR')}명 · 놓친 환자 ${S.missed.toLocaleString('ko-KR')}명 · 평판 Lv ${rlv()}</p>${S.lastDay?`<p>최근 정산(${S.lastDay.n>1?S.lastDay.from+'~'+S.lastDay.to+'일차':S.lastDay.from+'일차'}): ${fmt(S.lastDay.earned)} · 환자 ${S.lastDay.served}명 · 놓친 환자 ${S.lastDay.missed}명</p>`:''}<p class="muted">하루는 실제 ${DAY/60000}분이에요. 하루가 끝날 때마다 그날을 정산해요.</p><p class="muted">평판 레벨이 오를 때마다 진료비 +${Math.round(REPFEE*100)}% · 오는 환자 +${Math.round(LOAD.rl*100)}% (지금 진료비 +${Math.round((repFee()-1)*100)}%, 오는 환자 분당 ${(60/arrival()).toFixed(1)}명). 진료실 2는 평판 Lv ${ROOM_LV[1]}, 진료실 3은 평판 Lv ${ROOM_LV[2]}에 저절로 열려요.</p></div>`;
 }
 function helpHTML(){
@@ -71,6 +71,7 @@ function helpHTML(){
   <div class="card"><h3>1차 시제품 범위</h3><p class="muted">진료실 3개, 진료 13종(평판 해금), 직원·부원장·진료스킬·연수, 각종 이벤트, 오프라인 정산, 자동 저장, 8비트 소리를 지원해요.</p></div>
   <div class="card"><h3>소리</h3><p class="muted">클래식 ${TRACKS.length}곡을 8비트로 편곡해 틀어요.${ac&&snd.on&&snd.bgm?' 지금: '+TRACKS[mus.tr].n:''}</p><div class="row">${B('snd',snd.on?'소리 끄기':'소리 켜기','',false,'alt')}${B('bgm',snd.bgm?'배경음 끄기':'배경음 켜기','',!snd.on,'alt')}</div></div>
   <div class="card"><h3>진동 · 효과</h3><p class="muted">누를 때 짧게 진동해요(앱·지원 기기). 효과 줄이기를 켜면 화면 흔들림·번쩍임이 없고 반짝이가 줄어요.</p><div class="row">${B('vib',S.vib?'진동 끄기':'진동 켜기','',false,'alt')}${B('lowfx',S.lowFx?'효과 줄이기 끄기':'효과 줄이기 켜기','',false,'alt')}</div></div>
+  <div class="card"><h3>빌런 수첩</h3><p class="muted">만난 괴짜 손님과 도장(5개면 단골)을 봐요.</p>${B('vxbook','빌런 수첩 열기','',false,'alt')}</div>
   <div class="card"><h3>새 소식</h3><p class="muted">이번 판에서 바뀐 점을 다시 봐요.</p>${B('news','새 소식','',false,'alt')}</div>
   ${obOn()?`<div class="card"><h3>체험 건너뛰기</h3><p class="muted">처음 30초 체험을 끝내고 바로 시작해요.</p>${B('tutskip','체험 건너뛰기','',false,'alt')}</div>`:''}
   <div class="card"><h3>기록 옮기기</h3><p class="muted">기록 코드를 복사해 다른 곳(웹 ↔ 앱)에서 붙여 넣으면 하던 게임을 이어서 해요.</p><div class="row">${B('exp','기록 코드 내보내기','',false,'alt')}${B('imp','기록 코드 불러오기','',false,'alt')}</div></div>
@@ -83,7 +84,7 @@ function renderSheet(){if(!tab)return;if(hold&&hold.el&&hold.el.isConnected){sof
 function spend(c){if(S.money<c){sfx('no');return false}S.money-=c;sfx('buy');return true}
 function act(a){
   const [k,v,w,x]=a.split(':'),n=+v;
-  if(k.startsWith('xr')){xrAct(k,n,w);return}if(k.startsWith('e2')){e2Act(k,n,w);return}if(k.startsWith('gem')){gemAct(k,n,w);return}if(k==='score'){modal(scoreHTML());return}if(k==='hq'){hqShow(v);return}if(k==='news'){newsShow();return}if(k==='upd'){updAct(v);return}
+  if(k.startsWith('xr')){xrAct(k,n,w);return}if(k.startsWith('e2')){e2Act(k,n,w);return}if(k.startsWith('gem')){gemAct(k,n,w);return}if(k==='score'){modal(scoreHTML());return}if(k==='hq'){hqShow(v);return}if(k==='news'){newsShow();return}if(k.startsWith('vx')){vilAct(k,v);return}if(k==='upd'){updAct(v);return}
   if(k==='bug'||k==='errx'){bugAct(k,v);return}// 22판 제보(21-bug.js)
   if(k==='close')return closeSheet();
   if(k==='goal'){ngGo();return}
@@ -246,7 +247,7 @@ function statHTML(x){
 const skEsc=x=>String(x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 // o: {kind, c(틀 색), g(등급), lv(점), ace, img:{src,w,h}, tip:[3줄], key}
 function skIco(o){const K=SKI.kind[o.kind],sh=K.sh,c=o.c||K.c,gc=SKI.gcol[o.g]||'',im=o.img,
-    px=v=>Math.floor((20-v)/2)+'px';
+    px=v=>Math.floor((32-v)/2)+'px';// 24.0.0: 가운데 그림은 틀 위에 32칸 가운데(큰 그림은 틀 띠에 걸쳐요)
   const pic=`<img src="${im.src}" width="${im.w}" height="${im.h}" alt="" style="position:absolute;left:${px(im.w)};top:${px(im.h)};width:${im.w}px;height:${im.h}px;max-width:none;image-rendering:pixelated">`;
   // 틀: 아트(흰 회색 틀)를 색으로 곱해 칠하고 틀 모양으로 잘라요(CSS multiply+mask, 1:1이라 도트 그대로). 아트가 없으면 CSS 모양 틀
   const F=SKI.frame&&SKI.frame(sh),fr=F?`<span class="skfa" style="background:url(${F}),${c};background-blend-mode:multiply;-webkit-mask-image:url(${F});mask-image:url(${F})"></span>`:'',
@@ -254,14 +255,14 @@ function skIco(o){const K=SKI.kind[o.kind],sh=K.sh,c=o.c||K.c,gc=SKI.gcol[o.g]||
   const gr=o.g>=2?(SKI.grade?`<img src="${SKI.grade(o.g)}" width="26" height="26" alt="" class="skgi">`:`<span class="skg sh-${sh}" style="background:${gc}"></span>`+(o.g>=3?'<i class="skspk"></i>':'')):'';
   let dots='';if(o.lv){const L=o.lv,D=SKI.dot;for(let i=0;i<5;i++){const k=i<L-5?'g':i<L?'w':'0';dots+=D&&k!=='0'?`<img src="${D[k]}" width="3" height="3" alt="" class="d${k}">`:`<i class="d${k}"></i>`}dots=`<span class="skdots">${dots}</span>`}
   const ace=o.ace?`<img src="assets/v2/ui/stat/special.png" width="10" height="12" alt="특기" class="skace">`:'';
-  return `<span class="ski" role="button" tabindex="0" aria-label="${skEsc(o.tip[0])}" data-ski="${skEsc(o.key)}" data-tip="${skEsc(o.tip.join('|'))}">${gr}${base}<span class="skin sh-${sh}">${pic}</span>${fr}${dots}${ace}</span>`}
+  return `<span class="ski" role="button" tabindex="0" aria-label="${skEsc(o.tip[0])}" data-ski="${skEsc(o.key)}" data-tip="${skEsc(o.tip.join('|'))}">${gr}${base}<span class="skin sh-${sh}"></span>${fr}${pic}${dots}${ace}</span>`}
 // 진료 스킬 설명 3줄: 이름·레벨 / 난이도별 속도(숫자) / 조건
 function tkTip(s,t){const L=s.tk[t],g=x=>{const f=SKL.gapSpd[String(Math.max(-3,x))];return x>0?Math.min(1,f+STATX.skGap*(sv(s,'sk')-3)):f},m=maxDL(t),n=L+SKL.gapNo,
     f2=x=>'×'+g(x).toFixed(2),ws=skRoles(t).map(r=>r==='doc'?'의사':'위생사').join('·');
   const l2=`난이도 ${Math.min(L,m)}까지 속도 ${f2(0)}~${f2(-3)}`+(L<m?` · ${L+1}${ju(L+1,"은","는")} ${f2(1)}`+(L+2<=m?` · ${L+2}${ju(L+2,"은","는")} ${f2(2)}`:''):'');
   return [`${TR[t].n} Lv${L}${s.tk._ace===t?' · 특기':''}`,l2,`${ws}가 이 진료를 맡을 때`+(n<=m?` · 난이도 ${n}부터는 못 해요`:'')]}
 const uqTip=id=>{const u=NSK[id];return [`${u.n} · 고유 스킬(${SKI.kind[u.k].n})`,u.ef,u.if]};
-const uqIco=(x,key)=>{const u=NSK[x.nm];return u?skIco({kind:u.k,g:gradeOf(x),img:{src:SKI.uq.src(u.k),w:SKI.uq.w,h:SKI.uq.h},tip:uqTip(x.nm),key:key+':uq'}):''};
+const uqIco=(x,key)=>{const u=NSK[x.nm];return u?skIco({kind:u.k,g:gradeOf(x),img:{src:SKI.uq.src(u.k),w:(SKI.uq.wh[u.k]||[SKI.uq.w,SKI.uq.h])[0],h:(SKI.uq.wh[u.k]||[SKI.uq.w,SKI.uq.h])[1]},tip:uqTip(x.nm),key:key+':uq'}):''};
 const tkIco=(s,t,key)=>skIco({kind:'tr',c:SKI.tier[TR[t].tier-1],g:1,lv:s.tk[t],ace:s.tk._ace===t,img:{src:SKI.tr.src(t),w:SKI.tr.w,h:SKI.tr.h},tip:tkTip(s,t),key:key+':'+t});
 // 19판 진료스킬 표시·진료 연수(기획 4-2). 연수: 질환 하나 +1(새로 배우면 기본값×2), 비용 기본값×1.7^현재Lv, 목표 레벨당 2분 자리 비움, 광고로 즉시 끝
 function tkHTML(s){const key=s.id!=null?'s'+s.id:'a'+(s.name||'')+(s.nm||''),uq=s.nm?uqIco(s,key):'';if(!s.tk&&!uq)return '';const ks=Object.keys(s.tk||{}).filter(t=>TR[t]).sort((a,b)=>TR[a].tier-TR[b].tier);

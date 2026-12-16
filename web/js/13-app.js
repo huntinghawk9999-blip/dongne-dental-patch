@@ -1,5 +1,5 @@
 // 앱(APK): 켤 때 자동 패치, 뒤로가기. 앱·웹 공통: 켜 둔 동안 새 판 배너(아래 upd*)
-const VER='23.1.0';// 게임 묶음 번호. app/release.js가 패치를 낼 때 올려요
+const VER='24.0.0';// 게임 묶음 번호. app/release.js가 패치를 낼 때 올려요
 const PATCH='https://raw.githubusercontent.com/huntinghawk9999-blip/dongne-dental-patch/main/version.json';
 const UPD={every:900e3,back:300e3,remind:3600e3};// 새 판 알림: 확인 간격·화면 복귀 최소 간격·'나중에' 뒤 다시 알림
 let capU=null,updAt=0,updBusy=false,updM=null,updLater=null,updGo=false;

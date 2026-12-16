@@ -8,18 +8,19 @@ function spawn(){
   if(!doable.length)return;
   if(S.queue.length>=seats()){S.missed++;return}
   let ag='young',ax=Math.random();for(const k in AGE){ax-=AGE[k].w;if(ax<=0){ag=k;break}}
-  const type=S.served>=3&&!obOn()&&Math.random()<(early()?FEEL.emg.pEarly:FEEL.emg.p)?'emg':ag==='kid'?'kid':'norm';
+  const vk=spawn.vil;spawn.vil=null;if(vk)ag=VIL[vk.id].age||'mid';// 24.0.0 빌런(22-vil.js vilSpawn)
+  const type=!vk&&S.served>=3&&!obOn()&&Math.random()<(early()?FEEL.emg.pEarly:FEEL.emg.p)?'emg':ag==='kid'?'kid':'norm';
   // 15판: 평판 레벨별 단계 비율(DIST)로 질환을 골라요. 지금 어느 체어로도 못 받는 질환이면 자물쇠 환자(hard). 응급은 받을 수 있는 충치·발치만
   const dl={};const okAt=ts=>{ts.forEach(u=>{if(!dl[u])dl[u]=dlRoll(u)});return slots.some(([ri,ci])=>fits(ri,ci,{trs:ts,dl}))};// 19판: 질환마다 레벨(dl)을 뽑아 스킬까지 봐요
   let tr;if(type==='emg'){const o={};for(const t in MIX.emg)if(doable.includes(t))o[t]=MIX.emg[t];tr=Object.keys(o).length?wpick(o):'cav'}else tr=pickTr(ag);
-  const max=AGE[ag].pat*(type==='emg'?.5:1)*(1+.15*(wL()-1))*decorX();
+  const max=(vk?VILX.pat:1)*(1+vilReg().pat)*AGE[ag].pat*(type==='emg'?.5:1)*(1+.15*(wL()-1))*decorX();
   // 평판이 오르면 질환이 2~3개 겹친 환자가 옴(같은 단계 비율). 한 체어에서 모두 할 수 있는 조합만. 치조골·상악동 환자는 임플란트가 함께일 확률 2배
   const trs=[tr],hard=!okAt(trs),lim=MULTI.max(tier());
   while(!hard&&trs.length<lim){const imp=(trs.includes('bone')||trs.includes('sinus'))&&!trs.includes('implant')&&okAt([...trs,'implant']);if(!(Math.random()<MULTI.chance*(imp?2:1)))break;
     if(imp){trs.push('implant');continue}let t2=null;for(let k=0;k<6&&!t2;k++){const c=pickTr(ag);if(!trs.includes(c)&&okAt([...trs,c]))t2=c}if(!t2)break;trs.push(t2)}
   Object.keys(dl).forEach(u=>{if(!trs.includes(u))delete dl[u]});trs.forEach(u=>{if(!dl[u])dl[u]=dlRoll(u)});
   S.queue.push(Object.assign({id:++S.seq,type,tr,trs,dl,pat:max,max,age:ag,...mkWant(),look:mkLook(ag,S.seq*7+((Math.random()*1e6)|0))},hard?{hard:true}:{}));
-  feelSpawn(S.queue[S.queue.length-1]);
+  if(vk)vilMark(S.queue[S.queue.length-1],vk);feelSpawn(S.queue[S.queue.length-1]);
   if(type==='emg'){sfx('alert')}if(type==='emg')toast('응급 환자! '+FEEL.emg.wait+'초 안에 직접 체어로 옮기면 진료비 ×'+FEEL.emg.self);
 }
 // 대기 환자 정리: 지금 어느 체어에서도 못 받으면 자물쇠 환자(hard), 받을 수 있게 되면 풀어요
@@ -36,7 +37,7 @@ function fixQueue(){
 }
 // 12판: 환자마다 예산(0 낮음·1 보통·2 높음)과 관심사. 상담 창에서 보여요
 const mkWant=()=>({bud:pick([0,0,1,1,1,2]),int:pick(Object.keys(CONS.int))});
-function seat(ri,ci,p){const c=S.rooms[ri].ch[ci];c.p={self:p.self,bonus:p.bonus,type:p.type,age:p.age,bud:p.bud,int:p.int,tr:p.tr,trs:trsOf(p),dl:p.dl,look:p.look,waited:p.max-p.pat,max:p.max};c.s=0;c.t=0;c.u=0;c.wait=0;c.who=null;c.carry=0;c.ord=S.ordN=(S.ordN||0)+1;c.walk=c.walk0=walkSec(ci);S.queue=S.queue.filter(q=>q.id!==p.id)}
+function seat(ri,ci,p){const c=S.rooms[ri].ch[ci];c.p={self:p.self,bonus:p.bonus,type:p.type,age:p.age,bud:p.bud,int:p.int,tr:p.tr,trs:trsOf(p),dl:p.dl,look:p.look,waited:p.max-p.pat,max:p.max,vil:p.vil,vs:p.vs,vw:p.vw,vreg:p.vreg,vid:p.id,vt:p.vt};c.s=0;c.t=0;c.u=0;c.wait=0;c.who=null;c.carry=0;c.ord=S.ordN=(S.ordN||0)+1;c.walk=c.walk0=walkSec(ci);S.queue=S.queue.filter(q=>q.id!==p.id);if(p.vil)vilSeat(p)}
 // 18판(QA B1, 원장님: 도착 후 진료 시작): 환자가 왼쪽 복도에서 체어까지 걸어가는 시간(초). 그동안 진료 막대는 멈춰요
 const WALK={on:true};// 시험에선 끔
 const walkSec=ci=>!WALK.on||(typeof rm==='function'&&rm())?0:(CHX[ci]-30)/WV/1000+SIT;// 걷기 + 앉기(SIT)
@@ -60,9 +61,9 @@ function next(ri,ci){
   // 18판(원장님 지시): 수납 과정은 생략해요. 정리까지 끝나면 바로 진료비·평판이 들어오고 환자는 걸어서 나가요(체어는 바로 비어요)
   if(c.s>=8){
     if(c.p.cx)consDo(c.p,polPick(c.p,c.p.cx.ks));// 18판: 안 고른 상담 대기 카드는 방침대로 마감
-    const p=c.p,fee=Math.round(FEEK*trsOf(p).reduce((m,t)=>m+TR[t].fee*dlFee(p,t)*(t==='ortho'&&nmCh(c,'n3')?NMX.n3:1),0)*repFee()*(p.type==='emg'?emgX(p):PT[p.type].mult)*(1+(p.bonus||0))*sales(ri,c)*(1+(p.addX||0))*badFee()*seatX(c));
+    const p=c.p,fee=Math.round(FEEK*trsOf(p).reduce((m,t)=>m+TR[t].fee*dlFee(p,t)*(t==='ortho'&&nmCh(c,'n3')?NMX.n3:1),0)*repFee()*(p.type==='emg'?emgX(p):PT[p.type].mult)*(1+(p.bonus||0))*sales(ri,c)*(1+(p.addX||0))*badFee()*seatX(c)*vilFee(p)*promoFee());// 24.0.0 빌런·후반 홍보 진료비
     paid({fee,st:0},ri,ci);exDone(p,fee);
-    if(typeof WO!=='undefined'&&typeof performance!=='undefined')WO.push({p:{look:p.look,age:p.age},ri,ci,t:performance.now()});
+    if(typeof WO!=='undefined'&&typeof performance!=='undefined')WO.push({p:{look:p.look,age:p.age,vil:p.vil},ri,ci,t:performance.now()});
     c.p=null;c.s=0;c.wait=0;c.who=null;c.carry=0;
   }
 }

@@ -77,8 +77,8 @@ const NSK={n1:{n:'수평 집착',k:'grow',ef:'팀원 경험치 +20%',if:'한결�
 const SKI={kind:{tr:{sh:'circle',n:'진료 스킬'},speed:{sh:'square',c:'#f2c94c',n:'속도'},income:{sh:'hex',c:'#d4a017',n:'수입'},calm:{sh:'shield',c:'#ff8fb8',n:'만족·인내'},
   consult:{sh:'bubble',c:'#7fc8ff',n:'상담'},grow:{sh:'diamond',c:'#5fcf6f',n:'성장'},xray:{sh:'cutsq',c:'#b5e04a',n:'방사선'},team:{sh:'flag',c:'#a77fe0',n:'팀 버프'}},
  tier:['#5fcf6f','#7fc8ff','#a77fe0','#ff9f43','#ff5a5a'],gcol:[null,null,'#c8d0d8','#ffd34a'],
- tr:{src:t=>'assets/v2/ui/skill/'+t+'.png',w:33,h:36},// 임시: 지금 진료 그림(33×36) 가운데만 보여요 → 아트: assets/v2/ui/skill24/tr_{t}.png 24×24
- uq:{src:k=>'assets/v2/ui/named_badge.png',w:12,h:12},// 임시: 네임드 배지 → 아트: assets/v2/ui/skill24/kind_{k}.png 16×16
+ tr:{src:t=>'assets/v2/ui/skill24/tr_'+t+'.png',w:24,h:24},/* 24.0.0 아트 12-16 */// 임시: 지금 진료 그림(33×36) 가운데만 보여요 → 아트: assets/v2/ui/skill24/tr_{t}.png 24×24
+ uq:{src:k=>'assets/v2/ui/skill24/kind_'+k+'.png',w:16,h:16,wh:{speed:[16,17],consult:[19,17],xray:[17,19],team:[19,16]}},/* 24.0.0 아트 12-16: 칸보다 큰 그림은 그 크기 그대로 */// 임시: 네임드 배지 → 아트: assets/v2/ui/skill24/kind_{k}.png 16×16
  frame:sh=>'assets/v2/ui/skill24/frame_'+sh+'.png',// 아트 12-15(24×24, 흰 회색 → 코드가 색을 곱해 칠함). null이면 CSS 모양 틀
  grade:g=>'assets/v2/ui/skill24/grade_'+(g>=3?'gold':'silver')+'.png',// 26×26(★3 반짝 포함). null이면 CSS 1픽셀 테두리
  dot:{w:'assets/v2/ui/skill24/lvdot_white.png',g:'assets/v2/ui/skill24/lvdot_gold.png'}};// 3×3 레벨 점
@@ -239,7 +239,8 @@ function migrate(s){
   // 새로 생긴 기능 중 이미 조건을 채운 건 알림 없이 열어요(ulOld). 이후 판은 ulK(알던 기능 목록)로 같은 일을 해요
   if(s.v===4&&s.ngV<3){if(!s.ob&&(s.served||0)>=30)s.ngMig=1;s.ngV=3}
   if(s.v===4&&s.ul&&!s.ulK&&!s.ob&&(s.served||0)>=30){s.ulOld=1;s.nfQ=(s.nfQ||[]).filter(k=>!String(k).startsWith('nf:'));if(String(s.t2).startsWith('nf:'))s.t2=0}
-  if(s.v===4&&!s.teamV){teamMig(s);s.teamV=1}// 23.0.0 진료실 배치 → 진료팀
+  if(s.v===4&&!s.teamV){teamMig(s);s.teamV=1}
+  if(s.v===4&&!s.vil)s.vil={d:0,met:{},reg:{},wk:0,gem:{},at:0,sd:0,pd:0,ad:0,lf:null};// 24.0.0 빌런 수첩(없으면 빈 것으로)// 23.0.0 진료실 배치 → 진료팀
   return s.v===4?s:null;// 19판(원장님 결정): 진료 시스템이 바뀌어 v2 저장은 새로 시작(안내 1회)
 }
 let S,S0old=false;
@@ -336,7 +337,7 @@ const tmGap=A=>{const h=A.reduce((n,t)=>n+Math.max(0,TEAM.hyg-(t.hyg||[]).length
 // 13판(사용자 결정): 평판은 진료로 안 오르고 돈으로 한 레벨씩 사요. 레벨(S.best 기준)은 안 떨어지고 벌점은 S.stars만 깎아요
 // 값 = 레벨값(base×mul^(Lv-1)) × (다음 시작점 − 지금 ★) / 레벨 폭. 깎인 ★만큼 비싸져요
 const REPBUY={base:42000,mul:1.45};// 20판 3단계: 3만·1.5배→4.2만·1.45배(Lv12 비용은 그대로, 진료실3(Lv18)까지 덜 가파르게)
-const repCost=()=>{const l=rlv();return REP[l]==null?0:Math.ceil(REPBUY.base*Math.pow(REPBUY.mul,l-1)*Math.max(0,REP[l]-S.stars)/(REP[l]-REP[l-1])/1000)*1000};
+const repCost=()=>{const l=rlv();return REP[l]==null?0:Math.ceil((1-vilReg().rep)*REPBUY.base*Math.pow(REPBUY.mul,l-1)*Math.max(0,REP[l]-S.stars)/(REP[l]-REP[l-1])/1000)*1000};
 // 22판: 보조 3종은 세대만 봐요(1세대는 효과 없음)
 const seatX=c=>c?1+PART.seat*((pt(c),c.g)-1):1, litK=c=>c?1-PART.lit*((pt(c),c.g)-1):1, camX=c=>c?1+PART.cam*((pt(c),c.g)-1):1;
 const genNext=c=>(pt(c),PART.gen[c.g+1]||null);
@@ -497,7 +498,14 @@ const promoOn=()=>S.promo&&PROMO[S.promo.k]&&Date.now()<S.promo.until?S.promo:nu
 // 11판: 같은 홍보를 다시 누르면 효과는 2번까지만 겹치고(최대 ×2), 그 뒤로는 기간만 늘어요
 const PROMO_STACK=2;const promoN=p=>Math.min(PROMO_STACK,(p&&p.n)||1);
 const promoX=()=>{const p=promoOn();return p?1+PROMO[p.k].x*promoN(p):1};
-const arrival=(noPromo,noBad)=>{const c=capRate();return c>0?Math.max(LOAD.min,1/(c*Math.min(LOAD.max,loadF())*(noPromo?1:promoX()*infX())))/(noBad?1:badArr()):20};
+const arrivalX=(m,noBad)=>{const c=capRate();return c>0?Math.max(LOAD.min,1/(c*Math.min(LOAD.max,loadF())*m*(1+vilReg().arr)))/(noBad?1:badArr()):20};// 24.0.0: m=홍보·소문 배수, 빌런 단골 유입
+const arrival=(noPromo,noBad)=>arrivalX(noPromo?1:promoX()*infX(),noBad);
+// 24.0.0 후반 홍보 A안(docs/late-promo-plan.md, 오너 승인): 도착 간격 하한(LOAD.min)에 잘린 홍보 몫의 50%를 진료비 보너스로(상한 +50%). 잘림이 없으면 0
+const PROMO_FEE={share:.5,max:.5};
+const promoFeeB=(want,got)=>1+Math.min(PROMO_FEE.max,Math.max(0,PROMO_FEE.share*(want/got-1)));
+const promoEff=(k,n)=>{if(!(capRate()>0))return {arr:0,fee:0};const w=1+PROMO[k].x*n,i=infX(),got=arrivalX(i)/arrivalX(w*i);return {arr:got-1,fee:promoFeeB(w,got)-1}};// 홍보 k를 n번 겹쳐 켠 지금 치과의 실제 효과
+const promoFee=()=>{const p=promoOn();return p?1+promoEff(p.k,promoN(p)).fee:1};
+const promoTxt=k=>{const p=PROMO[k],o=promoOn(),n=o&&o.k===k?Math.min(PROMO_STACK,promoN(o)+1):1,e=promoEff(k,n),w=Math.round(p.x*n*100),a=Math.round(e.arr*100),f=Math.round(e.fee*100);return '환자 유입 +'+w+'%'+(a<w||f>0?' → 지금 치과에선 +'+a+'%'+(f>0?' · 진료비 +'+f+'%':''):'')};
 const assignDelay=()=>deskLv()?1.5:4;
 const cost={lv:r=>Math.round(BAL.room[0]*BAL.room[1]**(r.lv-1)),cup:c=>Math.round(PART.c0.hp*PART.grow**(pt(c).hp-1)),w:()=>Math.round(BAL.w[0]*BAL.w[1]**(S.wLv-1)),d:()=>Math.round(BAL.d[0]*BAL.d[1]**(S.dLv-1)),slv:s=>Math.round(ROLE[s.role].hire*BAL.slv[0]*BAL.slv[1]**(s.lv-1)),hire:a=>Math.round((a.nm?NAMEDX.hireX:1)*ROLE[a.role].hire*(1+.35*(a.lv-1))*(a.st?1+.06*(sv(a,'hp')+sv(a,'mt')+sv(a,'sk')+sv(a,'po')-12):1)),addch:i=>CH_COST[i][S.rooms[i].n-1]};
 const addchLv=i=>0;// 20판: 진료실 레벨 삭제, 체어 증설은 평판(CH_RL)만

@@ -188,12 +188,14 @@ nav button:active,.sndb:active{transform:translateY(2px)}
 /* 23판 인트로·대표원장 고르기 */
 #intro{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;user-select:none;-webkit-user-select:none}
 #intro.in{background:#000;cursor:pointer}#intro .ih{position:absolute;left:0;right:0;bottom:calc(24px + env(safe-area-inset-bottom,0px));margin:0;text-align:center;color:#fff;opacity:.7;font-size:14px;pointer-events:none}#intro canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
-#intro.sel{background:#f5f1e6;color:var(--ink)}#intro .dh{margin:0;font-size:22px}
-#intro .dp{display:flex;gap:10px;justify-content:center;width:100%;max-width:460px}
-#intro .dc{flex:1;max-width:210px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px;background:#fff;border:2px solid var(--ink);border-radius:10px;font:inherit;font-size:14px;line-height:1.3;color:inherit;transition:transform .15s,opacity .15s;cursor:pointer}
-#intro .dc img{width:100%;height:auto;border-radius:6px}#intro .dp:has(.on) .dc:not(.on){opacity:.65}
-#intro .dc.on{transform:scale(1.07);border-color:#e06a3a;box-shadow:0 0 0 3px #ffcf6a}
-#intro .dgo{min-width:200px;font-size:18px}#intro .dgo:disabled{opacity:.45}
+#intro.sel{background:#f5f1e6;color:var(--ink);padding:0}/* 24판: 원장 그림이 좌우 반씩 화면을 꽉 채움(cover, 비율 유지) */
+#intro .dh{position:absolute;z-index:2;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);margin:0;padding:4px 14px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:16px;white-space:nowrap;pointer-events:none}
+#intro .dp{position:absolute;inset:0;display:flex}
+#intro .dc{flex:1 1 0;min-width:0;position:relative;padding:0;margin:0;border:0;border-radius:0;background:#f5f1e6;overflow:hidden;transition:opacity .15s;cursor:pointer}
+#intro .dc img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 12%}#intro .dc[data-d=m] img{object-position:49% 12%}#intro .dc[data-d=f] img{object-position:51% 12%}
+#intro .dc:after{content:'';position:absolute;inset:0;pointer-events:none;transition:box-shadow .15s}#intro .dp:has(.on) .dc:not(.on){opacity:.55}
+#intro .dc.on:after{box-shadow:inset 0 0 0 5px #e06a3a,inset 0 0 0 9px #ffcf6a}
+#intro .dgo{position:absolute;z-index:2;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);min-width:200px;font-size:18px}#intro .dgo:disabled{opacity:.6}
 
 /* 23판 스킬 아이콘(24px 틀·등급 테두리·레벨 점)과 반투명 설명창 */
 .skrow{display:flex;align-items:center;flex-wrap:wrap;gap:0;margin-top:3px}
@@ -235,3 +237,15 @@ nav button:active,.sndb:active{transform:translateY(2px)}
 @container app (max-height:700px){#top{padding:4px 8px;gap:2px}.sndb{min-height:40px}nav{padding:5px 8px 6px}nav button{min-height:40px}#goal{padding:3px 10px}}
 #skt::before{content:'';position:absolute;top:calc(var(--ty,20px) - 5px);border:5px solid transparent}
 #skt.skr::before{left:-10px;border-right-color:rgba(16,20,48,.85)}#skt.skl::before{right:-10px;border-left-color:rgba(16,20,48,.85)}
+/* 24.0.0 빌런 대응 카드·수첩(카드 틀 96x128 원래 크기) */
+.vhead{display:flex;gap:8px;align-items:center}.vhead h2{margin:0 0 4px}.vhead p{margin:0}
+.vrow{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:8px}
+.btn.vcard{width:96px;height:128px;min-height:128px;padding:20px 4px 6px;background-color:transparent;background-repeat:no-repeat;background-size:96px 128px;image-rendering:pixelated;border:0;box-shadow:none;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px}
+.btn.vcard small{font-size:11px;line-height:1.2}
+.vcard .vp{font-size:20px;font-weight:bold;margin-top:auto}
+.btn.vcard[disabled]{opacity:.45}
+.vbook{display:flex;gap:8px;align-items:center}.vbook h3{margin:0}.vbook p{margin:2px 0}
+.vq{width:72px;height:72px;flex:none;display:flex;align-items:center;justify-content:center;font-size:28px;background:rgba(0,0,0,.12)}
+.vst{letter-spacing:2px}
+/* 24.0.0 오너 버그: 부가 창이 숨으면 아래 탭 줄이 화면 중간에 떠서 창 아랫부분을 가렸어요. 탭은 늘 맨 아래, 창은 탭 위까지(높이는 openSheet에서 실제 탭 높이로) */
+nav{margin-top:auto}#sbody{padding-bottom:12px}

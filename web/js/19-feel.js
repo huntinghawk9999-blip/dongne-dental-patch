@@ -15,7 +15,7 @@ const realDt=dt=>dt/(typeof gameX==='function'?gameX():1);
 const emgHold=q=>!!q&&q.type==='emg'&&!q.self&&(q.et||0)<FEEL.emg.wait;
 const emgX=p=>p.self?FEEL.emg.self:FEEL.emg.staff;
 // ── 우는 아이
-function feelSpawn(q){if(q&&q.age==='kid'&&!obOn()&&ulOn('cry')&&Math.random()<FEEL.cry.p)q.cry=FEEL.cry.sec}
+function feelSpawn(q){if(q&&q.age==='kid'&&!obOn()&&ulOn('cry')&&Math.random()<FEEL.cry.p)q.cry=FEEL.cry.sec+vilReg().cry}
 function soothe(q){delete q.cry;q.pat=Math.min(q.max,q.pat+q.max*FEEL.cry.pat);q.bonus=(q.bonus||0)+FEEL.cry.fee;feel(2,{snd:'up'});feelFx(q,'+20%','part/smile');toast('아이를 달랬어요. 진료비 +'+Math.round(FEEL.cry.fee*100)+'%');return true}
 function feelFx(q,s,p){const i=S.queue.indexOf(q),xs=seatXs(seats()),cx=xs[i],x=cx!=null?I(cx):I(225);fx.push({x,y:J(326),s,t:0,small:1});if(p)ffx(p,x,J(350),800)}
 // ── 다음 목표(10단계, 단계마다 보석 2개 한 번만)
@@ -55,7 +55,7 @@ function feelTick(dt){const rd=realDt(dt);signG=Math.min(FEEL.sign.bank,signG+dt
 // ── 체어 연타
 let tapLog=[];
 const chairT=(ri,ci)=>{const c=S.rooms[ri].ch[ci];let t=0;for(let k=0;k<8;k++){if(STEPS[k].skip||k===4&&!consOn())continue;t+=stepT(ri,k,c.p.tr,c)}return isFinite(t)?t:0};
-function chairTap(ri,ci){const r=S.rooms[ri],c=r&&r.ch[ci];if(!c||ci>=r.n||!c.p||c.walk>0||(c.p.cx&&c.p.cx.card)||!viewOn())return false;
+function chairTap(ri,ci){const r=S.rooms[ri],c=r&&r.ch[ci];if(!c||ci>=r.n||!c.p||c.walk>0||(c.p.cx&&c.p.cx.card)||!viewOn())return false;if(c.p.vil&&c.p.vs===1&&vilOpen(c.p.vid))return true;
   const p=c.p,n=Date.now();tapLog=tapLog.filter(t=>n-t<1000);if(tapLog.length>=FEEL.tap.rate)return true;tapLog.push(n);
   p.tn=(p.tn||0)+1;if(p.T0==null)p.T0=chairT(ri,ci);
   const x=Math.min(FEEL.tap.cut,FEEL.tap.max-(p.tcut||0));if(x>0){p.tcut=Math.round(((p.tcut||0)+x)*1000)/1000;c.carry=(c.carry||0)+x*p.T0}
@@ -66,7 +66,7 @@ function chairTap(ri,ci){const r=S.rooms[ri],c=r&&r.ch[ci];if(!c||ci>=r.n||!c.p|
   return true}
 const tapLv=n=>n===FEEL.tap.n?3:n===5?2:1;// 연타: 매번 ①, 5번째 ②, 10번째(보너스) ③
 // ── 대기 환자 탭
-function waitTap(q){if(!viewOn())return false;if(q.cry>0)return soothe(q);
+function waitTap(q){if(!viewOn())return false;if(q.vil&&q.vs&&vilOpen(q.id))return true;if(q.cry>0)return soothe(q);
   for(let ri=0;ri<S.rooms.length;ri++){const r=S.rooms[ri];if(!r.open||!roomStaff(ri).length)continue;for(let ci=0;ci<r.n;ci++){const c=r.ch[ci];if(c.p||!fits(ri,ci,q))continue;
     if(emgHold(q))q.self=1;seat(ri,ci,q);c.s=2;while(c.s<8&&STEPS[c.s].skip)c.s++;{const cc=cell(ri,ci);feel(q.self?3:2,{x:cc.x+cc.w/2,y:cc.y+cc.h/2,snd:q.self?'chime':'whoosh',p:'part/dust',ring:1})}toast('바로 진료실 '+(ri+1)+'로 안내했어요(접수·문진 건너뜀)'+(q.self?' · 응급 진료비 ×'+FEEL.emg.self:''));return true}}
   if(!q.wt){q.wt=1;q.pat=Math.min(q.max,q.pat+q.max*FEEL.wtap.pat);feel(1,{snd:'tap'});feelFx(q,'인내심 +'+Math.round(FEEL.wtap.pat*100)+'%','part/heart');return true}
@@ -116,6 +116,7 @@ const signShake=()=>!rm()&&Date.now()-(S.signAt||0)<300?((T>>1)&1?.5:-.5):0;// 1
 function feelDraw(){if(flashOn()){b.fillStyle='rgba(255,255,255,.85)';b.fillRect(0,0,LW,.5);b.fillRect(0,LH-.5,LW,.5);b.fillRect(0,0,.5,LH);b.fillRect(LW-.5,0,.5,LH)}// ③④ 흰 번쩍 테두리 1도트
   if(tutOn())return;const xs=seatXs(seats()),ph=(T>>3)&1;
   S.queue.forEach((q,i)=>{const cx=xs[i];if(cx==null||arriving(q)||(drag&&drag.id===q.id&&drag.moved))return;
+    vilDraw(q,I(cx));
     if(q.cry>0){putM(FV('part/tear',ph),I(cx)-5,J(352));putM(FV('tooth/candy'),I(cx)+7,J(336))}// 우는 아이: 눈물·달래기 사탕
     if(emgHold(q)){putM(FV('ui/cross',ph),I(cx)-6,J(334));putM(FV('ui/cd',Math.min(7,Math.floor((q.et||0)/FEEL.emg.wait*8))),I(cx)+6,J(334));if(i===S.queue.findIndex(emgHold))putM(FV('ui/guide',ph),I(cx),J(388))}});// 응급: 십자·20초 시계·누르라는 손가락
   const sg=FV('ui/sign'),sx=I(SIGN.x)+signShake(),sy=J(SIGN.y);if(sg)put2(sg,sx,sy);else box(sx,sy,SIGN.w/2,SIGN.h/2,'#2f7f74');

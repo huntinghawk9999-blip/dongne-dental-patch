@@ -119,14 +119,14 @@ function tick(dt){
   if(!S.unl)S.unl=Object.keys(TR).filter(unl);
   for(const t in TR)if(!S.unl.includes(t)&&unl(t)){S.unl.push(t);sfx('up');toast(TR[t].n+' 진료가 열렸어요');save()}
   const d=dayNo();if(!S.ds)S.ds=daySnap(d);else if(S.ds.d<d)daySettle(d);jobTick();if(S.appDay!==d){S.appDay=d;S.vcand=null;if(!tutOn()&&!newbie()&&!(Math.random()<LEAVE.chance&&startLeave()))polRoll();if(!newbie()){mentRoll();spendRoll()}}
-  leaveCheck();growCheck();dayShowCheck();mentShow();spendShow();consCheck();
+  leaveCheck();growCheck();dayShowCheck();mentShow();spendShow();consCheck();vilTick(dt);
   if((S.owed||0)>0&&S.money>0){const x=Math.min(S.owed,S.money);S.owed-=x;S.money-=x;if(!S.owed)toast('밀린 월급을 다 갚았어요')}
   else if((S.dues||0)>0&&S.money>0){const x=Math.min(S.dues,S.money);S.dues-=x;S.money-=x;if(!S.dues)toast('밀린 임대료·세금을 다 냈어요')}
   if(S.queue.length)fixQueue();
   if(S.bad>0){S.badT=(S.badT||0)+dt*(1+stV('bad'));while(S.badT>=BAD.sec&&S.bad>0){S.bad=Math.max(0,S.bad-1);S.badT-=BAD.sec}}else S.badT=0;
   if(S.promo&&!S.promo.told&&Date.now()>=S.promo.until){S.promo.told=1;if(PROMO[S.promo.k])toast(PROMO[S.promo.k].n+ju(PROMO[S.promo.k].n,'이','가')+' 끝났어요')}
   {S.arrT-=dt;if(S.arrT<=0){spawn();S.arrT=arrival()*(.7+Math.random()*.6)}}
-  if(!tutOn()){const cm=calm()*(early()&&chairsOpen()<2?OB.slow:1);/* 23.1.0: 첫 3일 체어 1대면 인내심이 천천히 줄어요 */for(const q of S.queue){if(emgHold(q))continue;q.pat-=dt*cm/(q.hard?1+stV('wait'):1)}}
+  if(!tutOn()){const cm=calm()*(early()&&chairsOpen()<2?OB.slow:1);/* 23.1.0: 첫 3일 체어 1대면 인내심이 천천히 줄어요 */for(const q of S.queue){if(emgHold(q))continue;q.pat-=dt*cm/(q.hard?1+stV('wait'):1)*vilPat(q)}}
   const gone=S.queue.filter(q=>q.pat<=0);
   if(gone.length){S.queue=S.queue.filter(q=>q.pat>0);const hd=gone.filter(q=>q.hard);gone.forEach(q=>{S.missed++;if(!q.hard)S.stars=Math.max(0,S.stars-1);else{if(!(nmIn(0,'n8')&&Math.random()<.2))S.bad=Math.min(BAD.max,(S.bad||0)+BAD.leave);leftAdd(q)}});sfx('miss');toast(hd.length===gone.length?'받을 수 없는 질환이라 다른 치과로 갔어요. 나쁜 소문이 퍼져요':'기다리다 지친 환자가 돌아갔어요')}
   const usedAll=new Set(),PA=planAll();let freeC=teamCap()-busyN();// 23.0.0: 팀이 더 맡을 수 있는 체어 수만큼만 환자를 앉혀요
@@ -137,7 +137,7 @@ function tick(dt){
       if(ci>=r.n)return;
       if(!c.p){
         if(freeC<=0||tutOn())return;
-        const p=S.queue.find(q=>fits(ri,ci,q)&&!emgHold(q)&&!(drag&&drag.id===q.id)&&sel!==q.id);
+        const p=S.queue.find(q=>fits(ri,ci,q)&&!emgHold(q)&&!vilHold(q)&&!(drag&&drag.id===q.id)&&sel!==q.id);
         if(p){c.wait+=dt;if(c.wait>=assignDelay()){seat(ri,ci,p);freeC--}}else c.wait=0;
         return;
       }
@@ -258,7 +258,7 @@ function offline(sec,t0){
   const st=t0==null?Date.now()-sec*1000:t0,pr=S.promo&&PROMO[S.promo.k],on=pr?Math.max(0,Math.min(S.promo.until,st+sec*1000)-Math.max(st,S.promo.from||st))/1000:0;
   const lam0=.9*Math.min(1/LOAD.min,(1/arrival(true,true))*(1+(pr?pr.x*promoN(S.promo)*on/sec:0)));// 14판: 홍보를 곱한 뒤 2.5초 하한(켜 둘 때와 같게)
   // 15판: 못 받는 질환 비율 L만큼은 떠나며 나쁜 소문이 쌓이고 60초마다 1씩 빠져요 → 그 평형값 b로 유입·진료비를 줄여요(켜 둘 때의 S.bad는 여기 안 씀)
-  const L=lockShare(),g=lam0*L,b=Math.min(BAD.max,BAD.sec*g/(1+BAD.sec*BAD.arr*g)),lam=lam0*(1-BAD.arr*b),ok=Math.min(lam*(1-L),cap),served=Math.floor(ok*gs),m0=served*feeRate/cap*stamina()*consOff();
+  const L=lockShare(),g=lam0*L,b=Math.min(BAD.max,BAD.sec*g/(1+BAD.sec*BAD.arr*g)),lam=lam0*(1-BAD.arr*b),ok=Math.min(lam*(1-L),cap),served=Math.floor(ok*gs),m0=served*feeRate/cap*stamina()*consOff()*(pr?1+promoEff(S.promo.k,promoN(S.promo)).fee*on/sec:1);// 24.0.0: 하한에 잘린 홍보 몫 진료비(켜져 있던 시간만큼)
   return {money:Math.round(m0*(1-BAD.fee*b)),pat:served,miss:Math.floor((lam-ok)*gs),lock:Math.floor(lam*L*gs),bad:b,badLoss:Math.round(m0*BAD.fee*b)};
 }
 function settle(ms){
