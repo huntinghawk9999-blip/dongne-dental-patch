@@ -43,7 +43,7 @@ function loop(now){
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(ac){document.hidden?ac.suspend():snd.on&&ac.resume()}if(document.hidden){hiddenAt=Date.now();save();cloudSave(true)}else if(hiddenAt){const g=Date.now()-hiddenAt;hiddenAt=0;last=performance.now();if(!S.intro)settle(g)}});
 addEventListener('pagehide',()=>save());
-{const ro=new ResizeObserver(()=>resize());['stage','app','top','goal','updn','extra'].forEach(id=>{const e=$(id);if(e)ro.observe(e)})}resize();// 23판: HUD·목표 줄·새 판 알림 높이가 바뀌면 지도 높이를 다시 맞춰요
+{const ro=new ResizeObserver(()=>{resize();if(typeof sheetFit==='function')sheetFit()});['stage','app','top','goal','updn','extra','nav'].forEach(id=>{const e=$(id);if(e)ro.observe(e)})}resize();// 23판: HUD·목표 줄·새 판 알림 높이가 바뀌면 지도 높이를 다시 맞춰요
 S.intro=false;settle(Date.now()-S.savedAt);if(S.pending)showSettle();inStart();// 22판 P2: 시작 창 없이 바로 치과 · 23판: 인트로 → (처음 한 번) 대표원장 고르기
 // 23판: 뒤 스크립트(13-app.js VER 등)가 다 읽힌 뒤 돌려요. 먼저 돌면 'VER is not defined'로 오류 알림이 떠요
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>requestAnimationFrame(loop));else requestAnimationFrame(loop);

@@ -1,7 +1,9 @@
 // 메뉴 시트·버튼·창
 // ---------- 시트와 버튼 ----------
 let tab=null,tswSel=null;// tswSel: 23.0.0 자리 바꾸기 첫 번째로 고른 직원
-function openSheet(t,ri){tab=t;if(t==='staff'){S.appSeen=true}if(t==='fac')S.facSeen=1;{const sh=$('sheet'),nv=document.querySelector&&document.querySelector('nav');sh.hidden=false;const ap=$('app');if(nv&&ap&&nv.offsetHeight&&nv.getBoundingClientRect)sh.style.bottom=Math.max(0,Math.round(ap.getBoundingClientRect().bottom-nv.getBoundingClientRect().top))+'px'}if(typeof hqClose==='function')hqClose();renderSheet();hqAuto();document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tab===t));if(ri>=0){const el=document.getElementById('room'+ri);el&&el.scrollIntoView({block:'start'})}}
+// 24.0.0: 창 아래끝을 실제 탭 윗선에 맞춰요(탭이 뜨거나 높이가 바뀌어도 겹치지 않게). 열 때와 화면 크기가 바뀔 때 불러요
+function sheetFit(){const sh=$('sheet'),nv=document.querySelector&&document.querySelector('nav'),ap=$('app');if(!sh||sh.hidden||!nv||!ap||!nv.offsetHeight||!nv.getBoundingClientRect)return;sh.style.bottom=Math.max(0,Math.round(ap.getBoundingClientRect().bottom-nv.getBoundingClientRect().top))+'px'}
+function openSheet(t,ri){tab=t;if(t==='staff'){S.appSeen=true}if(t==='fac')S.facSeen=1;$('sheet').hidden=false;sheetFit();if(typeof hqClose==='function')hqClose();renderSheet();hqAuto();document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tab===t));if(ri>=0){const el=document.getElementById('room'+ri);el&&el.scrollIntoView({block:'start'})}}
 function closeSheet(){tab=null;$('sheet').hidden=true;if(typeof hqClose==='function')hqClose();if(typeof skTipClose==='function')skTipClose();document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed','false'))}
 const B=(act,label,sub,dis,cls,hold)=>`<button class="btn ${cls||''}" data-act="${act}"${hold?' data-hold="1"':''}${dis?' disabled':''}>${label}${sub?'<small>'+sub+'</small>':''}</button>`;
 function roomsHTML(){
