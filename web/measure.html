@@ -1,0 +1,7 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>화면 측정</title>
+<style>body{margin:0;font:20px/1.5 system-ui,sans-serif;background:#0b2a27;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center}b{color:#ffc94a;font-size:28px}</style></head>
+<body><div id="o"></div><script>
+function show(){const v=window.visualViewport,sa=k=>getComputedStyle(document.documentElement).getPropertyValue(k);
+document.getElementById('o').innerHTML='innerWidth <b>'+innerWidth+'</b><br>innerHeight <b>'+innerHeight+'</b><br>devicePixelRatio <b>'+devicePixelRatio+'</b><br>screen '+screen.width+'×'+screen.height+'<br>visualViewport '+(v?Math.round(v.width)+'×'+Math.round(v.height):'-')+'<br>비율 '+(Math.max(innerWidth,innerHeight)/Math.min(innerWidth,innerHeight)).toFixed(3)+'<br><small>접거나 펼치면 숫자가 바뀌어요. 이 화면을 캡처해서 보내 주세요.</small>'}
+show();addEventListener('resize',show);if(window.visualViewport)visualViewport.addEventListener('resize',show);
+</script></body></html>
