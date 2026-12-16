@@ -21,15 +21,15 @@ function feelFx(q,s,p){const i=S.queue.indexOf(q),xs=seatXs(seats()),cx=xs[i],x=
 // ── 다음 목표(10단계, 단계마다 보석 2개 한 번만)
 const chairs0=()=>S.rooms[0].n;
 // 22판 P4: 코디 채용이 첫 목표(평판 Lv2는 30초 체험에서 올라 바로 넘어가요). 옛 저장 순서는 migrate에서 옮겨요(ngV 2)
-const NG=[{n:'평판 Lv2 올리기',ok:()=>rlv()>=2,go:'repbuy'},
+const NG=[{n:'평판 Lv2 되기',ok:()=>rlv()>=2,go:'repbuy'},
   {n:'코디네이터를 뽑아 데스크에 앉히기',ok:()=>!!deskP(),go:'tab:staff'},
   {n:'2번째 체어 들이기',ok:()=>chairs0()>=2,go:'tab:rooms'},
   {n:'첫 환자 10명 진료하기',ok:()=>S.served>=10},
-  {n:'평판 Lv3: 발치 환자 받기',ok:()=>rlv()>=3,go:'repbuy'},
+  BOSSUNL.ext?{n:'첫 보스 깨고 발치 열기',ok:()=>unl('ext'),go:'boss'}:{n:'평판 Lv10: 발치 환자 받기',ok:()=>rlv()>=10,go:'repbuy'},
   {n:'직원 연수 한 번 하기',ok:()=>(S.trN||0)>0||S.staff.some(s=>s.train),go:'tab:staff'},
-  {n:'평판 Lv5: 잇몸 치료 · 원장 공부',ok:()=>rlv()>=5,go:'repbuy'},
+  {n:'평판 Lv25: 잇몸 치료 · 원장 공부',ok:()=>rlv()>=25,go:'repbuy'},
   {n:'3번째 체어 들이기',ok:()=>chairs0()>=3,go:'tab:rooms'},
-  {n:'평판 Lv12: 진료실 2 열기',ok:()=>!!(S.rooms[1]&&S.rooms[1].open),go:'repbuy'},
+  {n:'평판 Lv100 보스: 진료실 2 열기',ok:()=>!!(S.rooms[1]&&S.rooms[1].open),go:'repbuy'},
   {n:'진료력 1만 돌파',ok:()=>clinicScore()>=10000,go:'score'}];
 // 23판: 옛 저장(migrate의 ngMig)은 이미 이룬 마지막 목표까지 한 번에 넘겨요. 앞의 못 한 초보 목표(예: 코디)는 건너뛰고, 이룬 목표 보석은 한 줄로 모아 줘요
 function ngMig(){delete S.ngMig;const a=S.ng||0;let m=-1;NG.forEach((g,i)=>{if(i>=a&&g.ok())m=i});if(m<a)return;
@@ -40,10 +40,12 @@ function ngTick(){if(obOn()||S.intro)return;if(S.ngMig)ngMig();let got=[];while(
 function ngTxt(){const i=S.ng||0,x=exS(),g=(x.goals||[]).find(g=>!g.got&&g.k!=='zero'),td=g&&ulOn('goals')?' · 오늘: '+goalTxt(g)+' '+g.c+'/'+g.n:'';
   if(i<NG.length)return '다음 목표: '+NG[i].n+td;
   const sc=clinicScore(),nx=10**Math.ceil(Math.log10(sc+1));return '진료력 '+fmt(nx).replace('원','')+'까지 '+(nx-sc).toLocaleString('ko-KR')+td}
-let ngT=0;function ngHud(){const e=$('goal');if(!e)return;const h=!ulOn('goal')||!!S.intro;if(e.hidden!==h)e.hidden=h;if(h)return;const n=Date.now();if(n-ngT<500)return;ngT=n;const t=ngTxt(),ng=S.ng||0;if(ngHud.n!=null&&ng>ngHud.n)ngHud.at=n;ngHud.n=ng;// 목표 달성 → 깃발 휘날림 1.5초
+let ngT=0;function ngHud(){const e=$('goal');if(!e)return;const h=!ulOn('goal')||!!S.intro;if(e.hidden!==h)e.hidden=h;if(h)return;const n=Date.now();if(n-ngT<500)return;ngT=n;
+  {const wv=waveMode()&&waveHTML();if(e.classList)e.classList[wv?'add':'remove']('wv');if(wv){if(e.dataset.k!==wv){e.dataset.k=wv;e.innerHTML=wv}return}}// 25.0.0 웨이브 바(튜토리얼 목표 뒤, 보스는 언제나 먼저)
+const t=ngTxt(),ng=S.ng||0;if(ngHud.n!=null&&ng>ngHud.n)ngHud.at=n;ngHud.n=ng;// 목표 달성 → 깃발 휘날림 1.5초
   const f=n-(ngHud.at||0)<1500&&!(typeof rm==='function'&&rm())?1+((n>>8)&1):0,k=t+'|'+f;if(e.dataset.k===k)return;e.dataset.k=k;
   e.innerHTML='<img src="assets/v2/fx/ui/flag_'+f+'.png" width="16" height="20" alt="" style="image-rendering:pixelated;vertical-align:middle;margin-right:4px">'+t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])}
-function ngGo(){const d=NG[S.ng||0],g=d?d.go:'score';if(!g)return toast(d.n);if(g.startsWith('tab:'))return openSheet(g.slice(4));act(g)}
+function ngGo(){const wm=waveMode();if(wm==='boss')return act('boss');if(wm)return act('repbuy');const d=NG[S.ng||0],g=d?d.go:'score';if(!g)return toast(d.n);if(g.startsWith('tab:'))return openSheet(g.slice(4));act(g)}
 // ── 코디네이터 무료 지원자: 평판 Lv2가 되면 1명(공고비 없음, 채용비는 그대로)
 function coFreeTick(){if(S.coFree||obOn()||S.intro||rlv()<2)return;S.coFree=1;const a=newApp(stTier(),'desk');a.lv=1;S.apps=S.apps||[];if(S.apps.length>=JOB.max)S.apps.shift();S.apps.push(a);S.appSeen=false;
   toast('평판 Lv2 축하! 공고비 없이 코디네이터 지원자가 왔어요. 코디가 있으면 환자가 약 2배예요')}
@@ -56,13 +58,13 @@ function feelTick(dt){const rd=realDt(dt);signG=Math.min(FEEL.sign.bank,signG+dt
 let tapLog=[];
 const chairT=(ri,ci)=>{const c=S.rooms[ri].ch[ci];let t=0;for(let k=0;k<8;k++){if(STEPS[k].skip||k===4&&!consOn())continue;t+=stepT(ri,k,c.p.tr,c)}return isFinite(t)?t:0};
 function chairTap(ri,ci){const r=S.rooms[ri],c=r&&r.ch[ci];if(!c||ci>=r.n||!c.p||c.walk>0||(c.p.cx&&c.p.cx.card)||!viewOn())return false;if(c.p.vil&&c.p.vs===1&&vilOpen(c.p.vid))return true;
-  const p=c.p,n=Date.now();tapLog=tapLog.filter(t=>n-t<1000);if(tapLog.length>=FEEL.tap.rate)return true;tapLog.push(n);
+  const p=c.p,n=Date.now();tapLog=tapLog.filter(t=>n-t<1000);if(tapLog.length>=FEEL.tap.rate){feel(1,{snd:null});return true}tapLog.push(n);
   p.tn=(p.tn||0)+1;if(p.T0==null)p.T0=chairT(ri,ci);
   const x=Math.min(FEEL.tap.cut,FEEL.tap.max-(p.tcut||0));if(x>0){p.tcut=Math.round(((p.tcut||0)+x)*1000)/1000;c.carry=(c.carry||0)+x*p.T0}
   const cc=cell(ri,ci),fx0={x:cc.x+cc.w/2,y:cc.y+10,t:0};
   ffx('emote/e'+((p.tn-1)%4+1),fx0.x,fx0.y,700);
   if(p.tn===FEEL.tap.n){p.bonus=(p.bonus||0)+FEEL.tap.fee;feel(3,{x:fx0.x,y:fx0.y-6,snd:'coin'});fx.push(Object.assign(fx0,{s:'정성! +'+Math.round(FEEL.tap.fee*100)+'%'}))}
-  else if(x>0)feel(tapLv(p.tn),{x:fx0.x,y:fx0.y+8});// 상한(-30%) 뒤엔 그림만, 소리·진동 없음
+  else feel(tapLv(p.tn),{x:fx0.x,y:fx0.y+8,snd:x>0?undefined:null});// 상한(-30%) 뒤엔 소리만 없음(흔들림·진동은 늘)
   return true}
 const tapLv=n=>n===FEEL.tap.n?3:n===5?2:1;// 연타: 매번 ①, 5번째 ②, 10번째(보너스) ③
 // ── 대기 환자 탭
@@ -75,7 +77,7 @@ function waitTap(q){if(!viewOn())return false;if(q.vil&&q.vs&&vilOpen(q.id))retu
 const SIGN={x:196,y:410,w:58,h:18};
 const onSign=p=>{const ix=(p.x-BX)*2,iy=(p.y-BY)*2;return ix>=SIGN.x&&ix<SIGN.x+SIGN.w&&iy>=SIGN.y&&iy<SIGN.y+SIGN.h};
 const signCd=()=>(early()?FEEL.sign.cdEarly:FEEL.sign.cd)*1000;
-function signTap(){if(!viewOn()||tutOn()||S.intro)return false;const n=Date.now();if(n<(S.signAt||0)+signCd())return true;
+function signTap(){if(!viewOn()||tutOn()||S.intro)return false;const n=Date.now();if(n<(S.signAt||0)+signCd()){feel(1,{snd:null});return true}// 기다리는 중에도 터치 반응은 같게
   S.signAt=n;const x=Math.max(0,Math.min((S.arrT||0)*FEEL.sign.cut,FEEL.sign.cap*signG));signG=0;S.arrT=(S.arrT||0)-x;feel(2,{x:I(SIGN.x+SIGN.w/2),y:J(SIGN.y)-2,snd:'knock',p:'part/star'});
   fx.push({x:I(SIGN.x+SIGN.w/2),y:J(SIGN.y)-4,s:'환자를 불렀어요',t:0,small:1});return true}
 // ── 그리기(아트 v2/fx, 도트 원래 크기 put2). 그림은 처음에 미리 불러 둬요
@@ -88,17 +90,18 @@ const SPZ=3;// 반짝 치아 ×3 = 36칸(디렉터: 예전 선물보다 약 1.5�
 const FFX=[];// 그림 효과: {p,x,y,t,life,rise}
 function ffx(p,x,y,life,rise){FFX.push({p,x,y,t:Date.now(),life:life||800,rise:rise==null?8:rise});if(FFX.length>30)FFX.shift()}
 // ── 22판 3단계 터치 강도 4단계(docs/touch-feel-plan.md 1절): ①톡 ②착 ③쾅 ④축하. 시각·소리·진동·흔들림을 한곳에서. 콤보 숫자 표시·음높이 올리기는 없음(원장님 결정)
-const TOUCH={vib:[0,8,15,25,[30,60,30]],snd:[0,'tick','tap','chime','up'],part:[0,1,4,8,12],shake:[0,0,0,1,2],shakeMs:[0,0,0,120,200],gap:70,flash:150};
+const TOUCH={vib:[0,8,15,25,[30,60,30]],snd:[0,'tick','tap','chime','up'],part:[0,1,4,8,12],shake:[0,1,1,1,2],shakeMs:[0,60,90,120,200],gap:70,flash:150};
 let hapAt=-1e9,hapL=0,hapSel=0,shk=null;
 // 진동: 앱(Capacitor Haptics 플러그인) → 브라우저 navigator.vibrate → 없으면 안 함. 설정 '진동' 끄면 안 함. 70ms 안엔 더 센 것만
 function haptic(l){if(!l||!S.vib)return 0;const n=Date.now();if(n-hapAt<TOUCH.gap&&l<=hapL)return 0;hapAt=n;hapL=l;
   const C=typeof window!=='undefined'&&window.Capacitor,H=C&&C.Plugins&&C.Plugins.Haptics;
   try{if(H){let p;if(l===1){if(!hapSel&&H.selectionStart){hapSel=1;H.selectionStart()}p=H.selectionChanged()}else if(l===4)p=H.notification({type:'SUCCESS'});else p=H.impact({style:l===3?'MEDIUM':'LIGHT'});if(p&&p.catch)p.catch(()=>{});return l}
     const nv=typeof navigator!=='undefined'?navigator:null;if(nv&&typeof nv.vibrate==='function'){nv.vibrate(TOUCH.vib[l]);return l}}catch(e){}return 0}
-// 화면 흔들림: ③ 1도트·0.12초, ④ 2도트·0.2초. 정수 도트만, 효과 줄이기면 없음. 0.5초 안엔 더 센 것만
-function shakeStart(l){const px=TOUCH.shake[l];if(!px||rm())return 0;const n=Date.now();if(shk&&n-shk.t<500&&shk.l>l)return 0;shk={l,t:n};return px}
+// 화면 흔들림: 모든 터치 1도트(① 0.06·② 0.09·③ 0.12초), ④ 2도트·0.2초. 정수 도트만, 효과 줄이기면 없음.
+// 25.0.1: 예전엔 ③④만 흔들리고 센 흔들림 뒤 0.5초 동안 약한 건 버려서, 같은 터치가 흔들릴 때도 안 흔들릴 때도 있었음 → 늘 흔들고, 센 것이 아직 흔들리는 중일 때만 덮지 않음
+function shakeStart(l){const px=TOUCH.shake[l];if(!px||rm())return 0;const n=Date.now();if(shk&&shk.l>l&&n-shk.t<TOUCH.shakeMs[shk.l])return px;shk={l,t:n};return px}
 function shakeX(){if(!shk||rm())return 0;const a=Date.now()-shk.t;if(a>=TOUCH.shakeMs[shk.l])return 0;return ((a/40|0)&1?-1:1)*TOUCH.shake[shk.l]}
-const flashOn=()=>!!shk&&!rm()&&Date.now()-shk.t<TOUCH.flash;
+const flashOn=()=>!!shk&&shk.l>=3&&!rm()&&Date.now()-shk.t<TOUCH.flash;// 번쩍임은 ③④만
 // 파티클 n개를 둘레에 흩뿌림(효과 줄이기면 1/4)
 function fxBurst(p,x,y,n,life){if(rm())n=Math.ceil(n/4);for(let i=0;i<n;i++){const a=i/n*Math.PI*2+.4,r=n>1?5+(i%2)*3:0;ffx(p,Math.round(x+Math.cos(a)*r),Math.round(y+Math.sin(a)*r*.6),life||600,5+(i%3)*2)}return n}
 // feel(단계,{x,y,snd,p,ring}): snd를 null로 주면 소리 없음, 안 주면 단계 기본 소리

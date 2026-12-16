@@ -35,7 +35,7 @@ function scOne(s){const st=['hp','mt','sk','po'].reduce((m,k)=>m+sv(s,k),0)/SCOR
   return SCORE.w[s.role]*st*(1+sk/SCORE.skDiv)*(s.nm?SCORE.named:1)}
 function scParts(){const staff=S.staff.filter(scIn).reduce((m,s)=>m+scOne(s),0);let chair=0;
   S.rooms.forEach(r=>{if(r.open)(r.ch||[]).slice(0,r.n).forEach(c=>{chair+=scChairSpd(c)*scChairEq(c)})});
-  return {staff,chair,rep:SCORE.rep**(rlv()-1),study:scStudy()}}
+  return {staff,chair,rep:SCORE.rep**(rq()-1),study:scStudy()}}
 function clinicScore(){const p=scParts();return Math.round(SCORE.base*Math.sqrt(p.staff*p.chair)*p.rep*p.study)}
 // ── HUD: 1초마다 다시 계산하고 오름·내림 연출
 let scT=0,scShow=null,scA=null,scShk=0,scPrev=null;
@@ -68,6 +68,6 @@ function scoreHTML(){const p=scParts(),v=clinicScore(),mx=Math.max(p.staff,p.cha
   const per=L>=SCORE.logMin&&v>0?'1점 ≈ 하루 수입 약 '+(Math.round(avgDay()/v/SCORE.pt)*SCORE.pt).toLocaleString('ko-KR')+'원':'며칠 더 운영하면 1점당 하루 수입이 보여요';
   const st=(S.scoreMile||0)>0?`<div style="display:flex;justify-content:center;gap:4px;flex-wrap:wrap">${SCORE.mile.slice(0,S.scoreMile).map((x,i)=>`<img src="${SCP}stamp${i+1}.png" width="48" height="48" alt="${scMileN(i)} 돌파" style="image-rendering:pixelated">`).join('')}</div>`:'';
   return `<h2><img src="${SCP}shield.png" width="16" height="16" alt="" style="image-rendering:pixelated;vertical-align:middle"> 진료력 ${v.toLocaleString('ko-KR')}</h2><p class="muted">직원과 체어는 서로 모자란 쪽에 막혀요. 평판·공부는 배수로 곱해요.</p>
-${row('staff','staff','직원력',p.staff.toFixed(1),p.staff/mx)}${row('chair','chair','체어력',p.chair.toFixed(1),p.chair/mx)}${row('rep','rep','평판','×'+p.rep.toFixed(2),(rlv()-1)/Math.max(1,REP.length-1))}${row('study','study','공부','×'+p.study.toFixed(2),(p.study-1)/(SCORE.stPer*SCORE.stCells+SCORE.stEnd))}
+${row('staff','staff','직원력',p.staff.toFixed(1),p.staff/mx)}${row('chair','chair','체어력',p.chair.toFixed(1),p.chair/mx)}${row('rep','rep','평판','×'+p.rep.toFixed(2),(rlv()-1)/Math.max(1,XPREP.length-1))}${row('study','study','공부','×'+p.study.toFixed(2),(p.study-1)/(SCORE.stPer*SCORE.stCells+SCORE.stEnd))}
 <p><b>${per}</b></p>${st}<p class="muted">고비 ${SCORE.mile.map((x,i)=>scMileN(i)+' 보석 '+GEM.score[i]).join(' · ')}(처음 한 번)</p><div class="row">${B('mclose','닫기','',false,'ghost')}</div>`}
 const scAwayTxt=(a,b)=>a!=null&&b!=null?'자리 비운 동안 진료력 '+a.toLocaleString('ko-KR')+' → '+b.toLocaleString('ko-KR'):'';

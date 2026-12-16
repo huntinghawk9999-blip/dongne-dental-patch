@@ -85,7 +85,9 @@ function backImg(s){const k=bkKey(s);return k?V2(k):null}
 const WV=.04;
 // 18판 애니메이션(docs/animation-plan.md): 걸은 거리 7도트마다 1→0→2→0. 0(발 모음)은 1도트 위로, 없으면 1로 대신
 // 빌런(v)은 villain/walk 2장(0·1)을 같은 7도트 걸음마다 번갈아요. 없으면 일반 환자 그림
-function walkSp(k,dir,d,v){const vw=v&&V2(VILART.walk(v,dir,Math.floor(Math.max(0,d)/7)&1));if(vw)return{sp:vw,dy:0};const f=[1,0,2,0][Math.floor(Math.max(0,d)/7)&3];const z=f===0&&V2('patient_walk/'+k+'_'+dir+'0');
+// 빌런 걷기 도트엔 바닥 그림자가 없어서 발밑에 깔아요(아트 4c75100). 픽셀 타원: 위아래 줄은 좁게
+function putSh(sp,x,y,sh){if(sh){const w=sp.width/2,h=sp.height/2,cx=Math.round(x+w/2),by=Math.round(y+h);b.fillStyle='rgba(0,0,0,.22)';const r=Math.max(4,Math.round(w*.32));b.fillRect(cx-r,by-1,r*2,1.5);b.fillRect(cx-r+2,by-1.5,r*2-4,.5);b.fillRect(cx-r+2,by+.5,r*2-4,.5)}put2(sp,x,y)}
+function walkSp(k,dir,d,v){const vw=v&&V2(VILART.walk(v,dir,Math.floor(Math.max(0,d)/7)&1));if(vw)return{sp:vw,dy:0,sh:1};const f=[1,0,2,0][Math.floor(Math.max(0,d)/7)&3];const z=f===0&&V2('patient_walk/'+k+'_'+dir+'0');
   return z?{sp:z,dy:-.5}:{sp:V2('patient_walk/'+k+'_'+dir+(f===2?2:1)),dy:0}}
 const SIT=.6;// 체어에 도착해 앉는 시간(초): 옆모습 0.15 → sit 0.25 → half 0.2
 // 문 열림 그림(assets/v2/ui/door_*_open·half.png)이 있으면 환자가 문을 지날 때 덧그려요. 없으면 닫힌 채로 지나가요
@@ -106,7 +108,7 @@ function arrivals(){const n=performance.now();
     const e=(n-a.t)*WV,up=e<a.d1,y=up?448-e:392,x=up?152:152+Math.sign(a.cx-152)*(e-a.d1);
     doorArt('front',y);
     const ws=walkSp(pk(q),up?'back':'side',e,q.vil);let sp=ws.sp;if(!sp)continue;if(!up&&a.cx<152)sp=flip(sp);
-    put2(sp,I(x)-sp.width/4,J(y)-sp.height/2+ws.dy)}}
+    putSh(sp,I(x)-sp.width/4,J(y)-sp.height/2+ws.dy,ws.sh)}}
 function walkOut(){const n=performance.now();arrivals();
   for(let i=WO.length-1;i>=0;i--){const w=WO[i],st=n-w.t,e=Math.max(0,st-450)*WV,rt=rtop(w.ri),x0=CHX[w.ci]+10,xr=330,y0=rt+93,d1=xr-x0,d2=452-y0,k=pk(w.p);
     if(rm()||e>d1+d2){WO.splice(i,1);continue}
@@ -114,7 +116,7 @@ function walkOut(){const n=performance.now();arrivals();
     if(st<300){const cs=V2('chair_seat_s/'+k+(st<150?'_half':'_sit'));if(cs){put2(flip(cs),I(CHX[w.ci]),J(rt+19));continue}}
     const x=e<d1?x0+e:xr,y=e<d1?y0:y0+(e-d1);if(e>=d1)doorArt('exit',y);
     const ws=walkSp(k,e<d1?'side':'front',st<450?3:e,w.p.vil);if(!ws.sp)continue;
-    put2(ws.sp,I(x),J(y)-ws.sp.height/2+ws.dy)}}
+    putSh(ws.sp,I(x),J(y)-ws.sp.height/2+ws.dy,ws.sh)}}
 
 function cellArt(ri,ci){
   const r=S.rooms[ri],rt=rtop(ri),c=cell(ri,ci),x0=BK[ci][0],x1=BK[ci][1];
@@ -130,7 +132,7 @@ function cellArt(ri,ci){
   const gn=(pt(ch),ch.g>1)?(cname==='empty'?V2('chair_gen/gen'+ch.g):seated?(V2('chair_gen/gen'+ch.g+'_pat_'+k)||V2('chair_gen/gen'+ch.g+'_pat')):null):null;
   if(gn||cs)put2(flip(gn||cs),I(CHX[ci]),J(rt+19));
   if(ch.swapT&&Date.now()-ch.swapT<800){const sw=V2('chair_gen/ui/swap'+Math.min(3,Math.floor((Date.now()-ch.swapT)/200)));if(sw)put2(flip(sw),I(CHX[ci]),J(rt+19))}
-  if(busy&&(rem>SIT||se!=null&&se<.15)){const d=(CHX[ci]-30)*wa,ws=walkSp(k,'side',se!=null?3:d,ch.p.vil);if(ws.sp){const px=10+(CHX[ci]-20)*wa;put2(ws.sp,I(px),J(rt+93)-ws.sp.height/2+ws.dy)}}
+  if(busy&&(rem>SIT||se!=null&&se<.15)){const d=(CHX[ci]-30)*wa,ws=walkSp(k,'side',se!=null?3:d,ch.p.vil);if(ws.sp){const px=10+(CHX[ci]-20)*wa;putSh(ws.sp,I(px),J(rt+93)-ws.sp.height/2+ws.dy,ws.sh)}}
   // 이 체어를 실제로 맡은 직원만 체어 왼쪽에 뒷모습으로(체어 위에 그림)
   // 18판 애니메이션: 진료 중엔 t1↔t2 0.4초씩 4번 뒤 0.6초 쉼, 쉴 땐 1.2초 주기로 1도트 숨쉬기(직원마다 시작이 달라요)
   if(wh&&wh.role!=='desk'){let si=backImg(wh),dy=0;const n=performance.now();
@@ -209,7 +211,7 @@ function draw(){
   if(!S.queue.length)txt('기다리는 환자가 없어요',I(225),J(352),12,C.ink,'center',100,'#fff');
   S.rooms.forEach((r,ri)=>{
     const rt=rtop(ri),cy=J(rt+53);
-    if(!r.open){if(ulOn('r2'))txt('진료실 '+(ri+1)+' · 평판 Lv '+ROOM_LV[ri]+'에 열려요',I(185),cy+6,12.5,'#fff','center',(325-45)/2-4,OL);return}
+    if(!r.open){if(ulOn('r2'))txt('진료실 '+(ri+1)+' · 평판 Lv'+ROOM_LV[ri]+' 보스를 깨면 열려요',I(185),cy+6,12.5,'#fff','center',(325-45)/2-4,OL);return}
     if(ulOn('rooms'))txt('관리',I(24),J(rt+71),10,C.ink,'center',15,'#fff');
     for(let ci=0;ci<3;ci++){
       const c=cell(ri,ci),tx=c.x+c.w/2,ty=J(rt+84),tw=c.w-2;
@@ -226,11 +228,13 @@ function draw(){
   txt(dateTxt(dayNo())+' · 다음 날까지 '+hm(left),LW/2,gy+6,12,'#fff','center',LW-8);
   for(let i=fx.length-1;i>=0;i--){const e=fx[i];e.t+=1/60;const a=Math.max(0,1-e.t/1.2);ctx.globalAlpha=a;txt(e.s,e.x,e.y-e.t*12,e.small?12:14,e.small?C.ink:'#8a5a00','center',undefined,e.small?undefined:'#fff');ctx.globalAlpha=1;if(e.t>1.2)fx.splice(i,1)}
   tutText();
+  if(BFX)bfxDraw();// 첫 보스 전용 연출(24-bossfx.js, 켜졌을 때만)
 }
 
 // ---------- 화면 조작 ----------
 let drag=null,sel=null;
 function hit(p){
+  if(bfxTap())return {zone:'bfx'};// 연출 중엔 조작 막고, 등장 컷인은 눌러서 넘김
   if(p.y<Y.gauge)return {zone:'gauge'};
   const ix=(p.x-BX)*2,iy=(p.y-BY)*2;
   if(iy>=312)return {zone:'wait'};

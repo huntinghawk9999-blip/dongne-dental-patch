@@ -2,7 +2,7 @@
 // 수치는 모두 GEM 한곳에. 날짜 한도(하루·7일)는 광고처럼 실제 날짜 기준이에요
 const GEM={
   att:[5,5,5,10,5,5,20],// 출석 7일 주기(합 55)
-  rep:5,repMax:30,// 평판 Lv 오를 때 Lv당(Lv2~30)
+  rep:5,repMax:30,// 평판 오를 때 환산 옛 Lv(rq) 2~30마다 — 개정 2 Lv500에서도 같은 날에 받게
   xr:1,xrDay:3,// 방사선 퍼즐 성공 1개, 하루 3번까지
   goal:3,// 오늘의 진료 목표 3개 모두(선물 상자)
   named:20,// 네임드 첫 영입(네임드마다 한 번)
@@ -48,8 +48,8 @@ function gemFly(n){try{const b=document.body,t=$('gbtn');if(!b||!b.appendChild||
       if(s>=1){clearInterval(h);e.remove();t.classList.add('pop');setTimeout(()=>t.classList.remove('pop'),250)}},40)}}catch(e){}}
 // ── 평판 Lv 보상: 오른 만큼 한꺼번에(옛 저장도 한 번에 받음). 레벨업·열림 알림을 덮지 않게 2.3초 뒤에 줘요
 let gemRl=0,gemRT=0;
-function gemRep(){gemRT=0;if(!S||S.intro)return;gemS();const l=Math.min(GEM.repMax,rlv());let v=0;for(let i=2;i<=l;i++)if(!S.gemOnce['rep'+i]){S.gemOnce['rep'+i]=1;v+=GEM.rep}if(v)gemGive(v,'평판 Lv '+l+' 보상')}
-function gemTick(){if(!S||S.intro||gemRT)return;gemS();const l=Math.min(GEM.repMax,rlv());if(l===gemRl)return;gemRl=l;
+function gemRep(){gemRT=0;if(!S||S.intro)return;gemS();const l=Math.min(GEM.repMax,Math.floor(rq()));let v=0;for(let i=2;i<=l;i++)if(!S.gemOnce['rep'+i]){S.gemOnce['rep'+i]=1;v+=GEM.rep}if(v)gemGive(v,'평판 Lv '+rlv()+' 보상')}
+function gemTick(){if(!S||S.intro||gemRT)return;gemS();const l=Math.min(GEM.repMax,Math.floor(rq()));if(l===gemRl)return;gemRl=l;
   for(let i=2;i<=l;i++)if(!S.gemOnce['rep'+i]){gemRT=setTimeout(gemRep,2300);return}}
 // ── 출석
 const attCan=()=>gemS().att.d!==adToday();
@@ -72,7 +72,7 @@ const gemTrCost=s=>Math.max(1,Math.ceil((s.train.until-Date.now())/60000)*GEM.tr
 function gemGuCard(s){const m=s.gm,n=Date.now();if(!m||n-m.t>GEM.guMin*60000)return '';const d=gemD();
   return `<div class="xcard"><h4>놓친 손님 <small>${Math.ceil((m.t+GEM.guMin*60000-n)/60000)}분 안 · 오늘 ${d.gu}/${GEM.guDay}</small></h4><div class="xrow">${xb('gemgu','다시 부르기 '+gemP(GEM.gu),'gemx'+((S.gem||0)<GEM.gu?' dim':''),d.gu>=GEM.guDay)}</div></div>`}
 // ── 보석 창
-function gemHTML(){const d=gemD(),hw=headWhy(),onceL=Math.max(0,GEM.repMax-Math.max(1,Math.min(GEM.repMax,rlv()))),nmL=Object.keys(NAMED).filter(id=>!S.gemOnce['named:'+id]).length;
+function gemHTML(){const d=gemD(),hw=headWhy(),onceL=Math.max(0,GEM.repMax-Math.max(1,Math.min(GEM.repMax,Math.floor(rq())))),nmL=Object.keys(NAMED).filter(id=>!S.gemOnce['named:'+id]).length;
   return `<h2>${gemIco(32)} 보석 ${(S.gem||0).toLocaleString('ko-KR')}개</h2><p class="muted">오늘 받은 보석 ${d.got}개</p>
   <h3>출석</h3>${attHTML()}<div class="row">${attCan()?B('gematt','출석 보상 받기',gemP(GEM.att[S.att.n]),false,'gemb'):'<span class="muted">오늘 출석했어요. 내일 또 와요</span>'}</div>
   <div class="row">${B('gemadw',(S.noAds?'바로 받기':'▶ 광고')+' 보석 '+GEM.ad,'오늘 '+d.ad+'/'+GEM.adDay+(adLeft()<=0?' · 광고 소진':''),d.ad>=GEM.adDay||adLeft()<=0,'gold')}

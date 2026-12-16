@@ -241,7 +241,7 @@ function xrEligibleTrs(s){
 
 function xrShowResult(){
   const st=xrSt;if(!st)return;
-  const titles=['시간 초과','퍼즐 완성','판독 성공 ★','완벽 판독 ★★'];
+  const titles=['시간 초과','퍼즐 완성','판독 성공!','완벽 판독!!'];
   const hasN6=S.staff.some(s=>s.nm==='n6');
   const ss=xrEligibleStaff();
   let body=`<h2>방사선실 · ${titles[st.stage]}</h2>

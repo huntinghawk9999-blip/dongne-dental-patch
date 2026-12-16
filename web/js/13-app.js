@@ -1,5 +1,5 @@
 // 앱(APK): 켤 때 자동 패치, 뒤로가기. 앱·웹 공통: 켜 둔 동안 새 판 배너(아래 upd*)
-const VER='24.0.1';// 게임 묶음 번호. app/release.js가 패치를 낼 때 올려요
+const VER='25.0.0';// 게임 묶음 번호. app/release.js가 패치를 낼 때 올려요
 const PATCH='https://raw.githubusercontent.com/huntinghawk9999-blip/dongne-dental-patch/main/version.json';
 const UPD={every:900e3,back:300e3,remind:3600e3};// 새 판 알림: 확인 간격·화면 복귀 최소 간격·'나중에' 뒤 다시 알림
 let capU=null,updAt=0,updBusy=false,updM=null,updLater=null,updGo=false;
@@ -10,7 +10,7 @@ async function patchCheck(U){let m;
   try{const r=await fetch(PATCH+'?t='+Date.now(),{cache:'no-store'});m=await r.json()}catch(e){return}// 인터넷이 없으면 지금 버전으로 해요
   if(!m||vcmp(m.version,VER)<=0)return;
   const nat=(await U.current()).native;
-  if(m.minNative&&vcmp(nat,m.minNative)<0){modal(`<h2>새 앱이 나왔어요</h2><p>이번 업데이트는 앱을 새로 설치해야 해요. 덮어서 설치하면 기록은 그대로예요.</p><div class="row">${m.apk?`<a class="btn" href="${m.apk}" target="_blank" rel="noopener">새 앱 받기</a>`:''}${B('mclose','나중에','',false,'ghost')}</div>`);return}
+  if(m.minNative&&vcmp(nat,m.minNative)<0){modal(`<h2>새 앱 버전이 나왔어요</h2><p>받아서 다시 설치해 주세요(지금 앱 ${nat} → 새 앱 ${m.minNative}). 덮어서 설치하면 기록은 그대로예요.</p><div class="row">${m.apk?`<a class="btn" href="${m.apk}" target="_blank" rel="noopener">새 앱 받기</a>`:''}${B('mclose','나중에','',false,'ghost')}</div>`);return}
   save();modal(`<h2>패치 받는 중</h2><p>${VER} → ${m.version}</p><div class="big" id="ptp">0%</div><p class="muted">끝나면 게임이 다시 켜져요.</p>`);
   try{const b=await U.download({url:m.url,version:m.version,checksum:m.sha256});await U.set({id:b.id})}// set이 새 묶음으로 다시 켜요
   catch(e){patchDone();toast('패치를 못 받았어요. 다음에 켤 때 다시 받아요')}}

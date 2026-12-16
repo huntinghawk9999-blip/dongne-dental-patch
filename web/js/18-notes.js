@@ -19,4 +19,4 @@ function newsShow(){const n=newsNote();
 function newsTick(){if(S.seenVer===VER)return;
   if(S.intro)return;if(S.seenVer==='new'){S.seenVer=VER;return}// 새 게임(fresh)은 'new'로 시작. 인트로·원장 고르기 동안은 기다려요
   if(tutOn()||S.pending||!$('modal').hidden)return;
-  S.seenVer=VER;save();const n=newsNote();if(n&&n.ver===VER)newsShow()}
+  S.seenVer=VER;save()}// 오너 12-16: 패치 노트는 게임·웹에 띄우지 않아요(오너 보고용만)

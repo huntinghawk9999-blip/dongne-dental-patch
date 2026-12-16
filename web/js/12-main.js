@@ -6,8 +6,8 @@ function hud(){
   const sb=$('snd');if(sb){const l=snd.on?'소리 켬':'소리 끔';if(sb.dataset.l!==l){sb.dataset.l=l;sb.innerHTML=HICO(snd.on?'sound_on':'sound_off')+'<span class="wl">'+l+'</span>';sb.setAttribute('aria-label',l);sb.setAttribute('aria-pressed',snd.on)}}
   const pb=$('spd');if(pb){const on=fastOn(),l=on?'×2'+(S.noAds?'':' '+mmss(S.boost-Date.now())):'×1';if(pb.dataset.l!==l){pb.dataset.l=l;pb.innerHTML=HICO(on?'speed2':'speed1')+l;pb.setAttribute('aria-pressed',on)}}
   $('money').textContent=fmt(S.money);const ge=$('gem');if(ge){const g=gemFmt(S.gem||0);if(ge.textContent!==g)ge.textContent=g}
-  const l=rlv(),nx=REP[l];const pr=promoOn();{const pt=pr?' · '+PROMO[pr.k].n+' +'+Math.round(PROMO[pr.k].x*promoN(pr)*100)+'%':'';$('stars').textContent='평판 Lv '+l+' · '+(nx!=null?'▲눌러 올리기 '+fmt(repCost()):'최고 레벨')+pt;
-   const s2=$('stars2');if(s2)s2.textContent='Lv '+l+' · '+(nx!=null?'▲'+fmt(repCost()):'최고')+pt}// 23판: 좁은 틀(440px 이하)은 짧은 글(#stars2)로 HUD 2줄 유지
+  const l=rlv();const pr=promoOn();{const pt=pr?' · '+PROMO[pr.k].n+' +'+Math.round(PROMO[pr.k].x*promoN(pr)*100)+'%':'';const rt=rxHud();$('stars').textContent='평판 Lv '+l+' · '+rt+pt;
+   const s2=$('stars2');if(s2)s2.textContent='Lv '+l+' · '+rt+pt}// 23판: 좁은 틀(440px 이하)은 짧은 글(#stars2)로 HUD 2줄 유지
   const bd=$('bad');if(bd){const b=S.bad||0;bd.hidden=b<=0;if(b>0)bd.textContent='나쁜 소문 ×'+b.toFixed(1)+' ('+Math.ceil(BAD.sec-(S.badT||0))+'초)'}
   $('day').textContent=dateTxt(dayNo())+' · 진료 '+S.served.toLocaleString('ko-KR')+'명';$('cap').textContent='방치 상한 '+offTxt();
   if(typeof scoreHud==='function')scoreHud();if(typeof ngHud==='function')ngHud();

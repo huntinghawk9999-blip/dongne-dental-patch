@@ -26,7 +26,7 @@ function offClaim(m){const x=exS(),o=x.off;if(!o)return;const v=o.money*m;S.mone
   sfx('coin');toast('방치 수익 '+fmt(v)+' 받았어요'+(m>1?'(광고 ×2)':''));save();exRender(1)}
 // ── ② 오늘의 진료 목표: 게임 하루마다 3개. 보상은 그날 수입의 7%(최소 1만 원), 3개 다 받으면 선물 상자 10%(최소 3만 원). 임시값
 function goalsNew(){const x=exS(),un=(S.unl||[]).filter(t=>TR[t]),lv=typeof rlv==='function'?rlv():1,pick=un.slice().sort(()=>Math.random()-.5).slice(0,1);
-  x.goals=[{k:'serve',n:6+Math.min(10,Math.floor(lv/2)),c:0,got:0},...pick.map(t=>({k:'tr',tr:t,n:3,c:0,got:0})),{k:'zero',n:1,c:0,got:0}];
+  x.goals=[{k:'serve',n:S.wave&&S.wave.d===dayNo()&&S.wave.on?S.wave.goal:6+Math.min(10,Math.floor(lv/2)),c:0,got:0,w:S.wave&&S.wave.d===dayNo()&&S.wave.on?1:0},...pick.map(t=>({k:'tr',tr:t,n:3,c:0,got:0})),{k:'zero',n:1,c:0,got:0}];
   while(x.goals.length<3)x.goals.splice(1,0,{k:'serve',n:3,c:0,got:0});x.box=0;x.inc=0;x.day=dayNo()}
 // '대기 0명으로 하루 마감'은 날이 바뀌는 순간 대기실이 비어 있으면 저절로 받아요(자리 비운 사이 넘어간 날은 빼요)
 function exDay(){const x=exS();if(x.day!==dayNo()){const z=x.goals.find(g=>g.k==='zero');
@@ -39,7 +39,7 @@ function dayEndPay(x){let v=0;x.goals.forEach(g=>{if(!g.got&&g.c>=g.n){g.got=1;v
 function exCons(ok,c){const x=exS(),s=x.cs||(x.cs={n:0,ok:0,t:Date.now()});s.n++;if(ok)s.ok++;if(ok&&c.x>=3)newsAdd('코디네이터 상담: '+c.n+' 수락')}
 function exConsSum(){const x=exS(),s=x.cs;if(!s||!s.n||Date.now()-s.t<DAY/24)return;newsAdd('지난 1시간 상담 '+s.n+'건 중 '+s.ok+'건 수락');x.cs={n:0,ok:0,t:Date.now()}}
 function exDone(p,fee){const x=exDay();x.inc+=Math.max(0,fee||0);x.goals.forEach(g=>{if(g.k==='serve'||(g.k==='tr'&&trsOf(p).includes(g.tr))){g.c=Math.min(g.n,g.c+1);if(g.c>=g.n&&g.v==null)g.v=goalRew()}})}// 18판: 보상은 달성 순간 수입 기준으로 고정(g.v)
-const goalTxt=g=>g.k==='serve'?'환자 '+g.n+'명 진료하기':g.k==='zero'?'대기 0명으로 하루 마감':TR[g.tr].n+' '+g.n+'건';
+const goalTxt=g=>g.k==='serve'?'환자 '+g.n+'명 진료하기'+(g.w?'(금이빨 1개)':''):g.k==='zero'?'대기 0명으로 하루 마감':TR[g.tr].n+' '+g.n+'건';
 const goalRew=()=>Math.max(EX.goalMin,Math.round(exS().inc*EX.goalPct/1000)*1000),boxRew=()=>Math.max(EX.boxMin,Math.round(exS().inc*EX.boxPct/1000)*1000);
 function goalClaim(i){const x=exDay(),g=x.goals[i];if(!g||g.got||g.c<g.n)return;g.got=1;const v=g.v??goalRew();S.money+=v;S.earned=(S.earned||0)+v;sfx('coin');toast('진료 목표 달성! '+fmt(v));save();exRender(1)}
 function boxClaim(){const x=exDay();if(x.box||!x.goals.every(g=>g.got))return;x.box=1;const v=boxRew();gemGive(GEM.goal,'진료 목표 3개 달성');S.money+=v;S.earned=(S.earned||0)+v;sfx('up');toast('선물 상자: '+fmt(v));save();exRender(1)}
@@ -70,7 +70,7 @@ function exHTML(){const x=exDay(),o=x.off;let h='';
     if(!cs.length)h+=`<p class="muted">비싼 진료 상담이 생기면 여기에 카드로 남아요(최대 ${EX.cards}장)</p>`;h+='</div>'}
   const all=x.goals.every(g=>g.got);
   // 22판 P1·P6: 카드는 열리는 날까지 숨겨요(목표 2일차, 소식·샘플 3일차, 공부 Lv5, 방사선실 Lv12)
-  if(ulOn('goals'))h+=`<div class="xcard"><h4>오늘의 진료 목표 <small>${x.day}일차</small></h4>${x.goals.map((g,i)=>`<div class="xgoal${g.got?' done':''}"><span>${g.got?'✔':g.c>=g.n&&g.k!=='zero'?'★':'□'} ${goalTxt(g)}</span><span>${g.got?'받음':g.k==='zero'?'마감 때 대기 '+S.queue.length+'명':g.c>=g.n?xb('g:'+i,'받기 '+fmt(g.v??goalRew()),'gold'):g.c+'/'+g.n}</span></div>`).join('')}
+  if(ulOn('goals'))h+=`<div class="xcard"><h4>오늘의 진료 목표 <small>${x.day}일차</small></h4>${x.goals.map((g,i)=>`<div class="xgoal${g.got?' done':''}"><span>${g.got?'✔':g.c>=g.n&&g.k!=='zero'?'◎':'□'} ${goalTxt(g)}</span><span>${g.got?'받음':g.k==='zero'?'마감 때 대기 '+S.queue.length+'명':g.c>=g.n?xb('g:'+i,'받기 '+fmt(g.v??goalRew()),'gold'):g.c+'/'+g.n}</span></div>`).join('')}
     <div class="xrow">${x.box?'<span class="muted">선물 상자를 받았어요</span>':xb('box','🎁 선물 상자'+(all?' '+fmt(boxRew()):' (3개 다 하면 · 대기 0명은 마감 때)'),'gold',!all)}</div></div>`;
   h+=(ulOn('study')?e2Study():ulOn('news')?e2Sample():'')+(ulOn('xray')&&typeof xrCard==='function'?xrCard():'')+(ulOn('guest')?e2Guest():'')+(!ulOn('news')?'':`<div class="xcard"><h4>동네 소식</h4><div class="xnews">${x.news.length?x.news.map(n=>`<p><small>${n.d}일</small> ${n.m}</p>`).join(''):'<p class="muted">아직 소식이 없어요</p>'}</div></div>`);
   return h}
@@ -88,7 +88,7 @@ function ex2(){const x=exS();if(!x.s2)x.s2={tree:{},cur:null,ad:{},spk:null,spT:
 function xpGive(s,t,v){let sl=skL(s,t);if(!sl||sl>=xpCapNow()||!TR[t])return 0;s.tx=s.tx||{};s.tx[t]=(s.tx[t]||0)+v;let up=0;while(sl<xpCapNow()&&s.tx[t]>=SKL.xpNeed*sl){s.tx[t]-=SKL.xpNeed*sl;sl++;up=1}
   s.tk[t]=sl;if(sl>=xpCapNow())s.tx[t]=0;if(up)toast(s.name+' '+TR[t].n+' 스킬 Lv'+sl+'로 올랐어요');return Math.round(v*10)/10}
 // ① 원장 공부 트리(21판, docs/study-tree-plan.md): 15칸 대진표. 왼쪽 두 칸을 다 마쳐야 오른쪽 칸이 열려요. 한 번에 하나, 수치는 01-data.js STUDY
-const stLbl={edu:['진료 경험치 +','%'],trC:['연수 비용 -','%'],trT:['연수 시간 -','%'],has:['구인 고급 스킬 +','%p'],ace:['구인 특기 +','%p'],nm:['네임드 +','%p'],wait:['자물쇠 대기 +','%'],bad:['나쁜 소문 빠짐 +','%'],inf:['환자 유입 +','%']};
+const stLbl={edu:['진료 경험치 +','%'],trC:['연수 비용 -','%'],trT:['연수 시간 -','%'],has:['구인 고급 스킬 +','%p'],ace:['구인 특기 +','%p'],nm:['네임드 +','%p'],wait:['자물쇠 대기 +','%'],bad:['인내심 지키기 +','%'],inf:['환자 유입 +','%']};
 const stEff=id=>{const d=STUDY.n[id];return Object.keys(d.e).map(k=>stLbl[k][0]+Math.round(d.e[k]*100)+stLbl[k][1]).concat(d.x?[d.x]:[]).join(' · ')};
 const stN=()=>Object.keys(STUDY.n).length,stDone=()=>Object.keys(STUDY.n).filter(id=>stT()[id]).length;
 const stGate=r=>r===0?rlv()>=STUDY.rl:r===1?!!(S.rooms[1]&&S.rooms[1].open):r===2?!!(S.rooms[2]&&S.rooms[2].open):rlv()>=STUDY.frl;// 라운드 해금

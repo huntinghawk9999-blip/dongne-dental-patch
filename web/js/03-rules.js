@@ -12,8 +12,8 @@ function spawn(){
   const type=!vk&&S.served>=3&&!obOn()&&Math.random()<(early()?FEEL.emg.pEarly:FEEL.emg.p)?'emg':ag==='kid'?'kid':'norm';
   // 15판: 평판 레벨별 단계 비율(DIST)로 질환을 골라요. 지금 어느 체어로도 못 받는 질환이면 자물쇠 환자(hard). 응급은 받을 수 있는 충치·발치만
   const dl={};const okAt=ts=>{ts.forEach(u=>{if(!dl[u])dl[u]=dlRoll(u)});return slots.some(([ri,ci])=>fits(ri,ci,{trs:ts,dl}))};// 19판: 질환마다 레벨(dl)을 뽑아 스킬까지 봐요
-  let tr;if(type==='emg'){const o={};for(const t in MIX.emg)if(doable.includes(t))o[t]=MIX.emg[t];tr=Object.keys(o).length?wpick(o):'cav'}else tr=pickTr(ag);
-  const max=(vk?VILX.pat:1)*(1+vilReg().pat)*AGE[ag].pat*(type==='emg'?.5:1)*(1+.15*(wL()-1))*decorX();
+  let tr;if(vk&&VIL[vk.id].tr&&unl(VIL[vk.id].tr))tr=VIL[vk.id].tr;else if(type==='emg'){const o={};for(const t in MIX.emg)if(doable.includes(t))o[t]=MIX.emg[t];tr=Object.keys(o).length?wpick(o):'cav'}else tr=pickTr(ag);
+  const max=(vk?VILX.pat:1)*(1+vilReg().pat)*(ag==='kid'?1+vilReg().kidPat:1)*AGE[ag].pat*(type==='emg'?.5:1)*(1+.15*(wL()-1))*decorX();
   // 평판이 오르면 질환이 2~3개 겹친 환자가 옴(같은 단계 비율). 한 체어에서 모두 할 수 있는 조합만. 치조골·상악동 환자는 임플란트가 함께일 확률 2배
   const trs=[tr],hard=!okAt(trs),lim=MULTI.max(tier());
   while(!hard&&trs.length<lim){const imp=(trs.includes('bone')||trs.includes('sinus'))&&!trs.includes('implant')&&okAt([...trs,'implant']);if(!(Math.random()<MULTI.chance*(imp?2:1)))break;
@@ -37,7 +37,7 @@ function fixQueue(){
 }
 // 12판: 환자마다 예산(0 낮음·1 보통·2 높음)과 관심사. 상담 창에서 보여요
 const mkWant=()=>({bud:pick([0,0,1,1,1,2]),int:pick(Object.keys(CONS.int))});
-function seat(ri,ci,p){const c=S.rooms[ri].ch[ci];c.p={self:p.self,bonus:p.bonus,type:p.type,age:p.age,bud:p.bud,int:p.int,tr:p.tr,trs:trsOf(p),dl:p.dl,look:p.look,waited:p.max-p.pat,max:p.max,vil:p.vil,vs:p.vs,vw:p.vw,vreg:p.vreg,vid:p.id,vt:p.vt};c.s=0;c.t=0;c.u=0;c.wait=0;c.who=null;c.carry=0;c.ord=S.ordN=(S.ordN||0)+1;c.walk=c.walk0=walkSec(ci);S.queue=S.queue.filter(q=>q.id!==p.id);if(p.vil)vilSeat(p)}
+function seat(ri,ci,p){const c=S.rooms[ri].ch[ci];c.p={self:p.self,bonus:p.bonus,type:p.type,age:p.age,bud:p.bud,int:p.int,tr:p.tr,trs:trsOf(p),dl:p.dl,look:p.look,waited:p.max-p.pat,max:p.max,vil:p.vil,vs:p.vs,vw:p.vw,vreg:p.vreg,vid:p.id,vt:p.vt,vboss:p.vboss};c.s=0;c.t=0;c.u=0;c.wait=0;c.who=null;c.carry=0;c.ord=S.ordN=(S.ordN||0)+1;c.walk=c.walk0=walkSec(ci);S.queue=S.queue.filter(q=>q.id!==p.id);if(p.vil)vilSeat(p)}
 // 18판(QA B1, 원장님: 도착 후 진료 시작): 환자가 왼쪽 복도에서 체어까지 걸어가는 시간(초). 그동안 진료 막대는 멈춰요
 const WALK={on:true};// 시험에선 끔
 const walkSec=ci=>!WALK.on||(typeof rm==='function'&&rm())?0:(CHX[ci]-30)/WV/1000+SIT;// 걷기 + 앉기(SIT)
@@ -62,13 +62,13 @@ function next(ri,ci){
   if(c.s>=8){
     if(c.p.cx)consDo(c.p,polPick(c.p,c.p.cx.ks));// 18판: 안 고른 상담 대기 카드는 방침대로 마감
     const p=c.p,fee=Math.round(FEEK*trsOf(p).reduce((m,t)=>m+TR[t].fee*dlFee(p,t)*(t==='ortho'&&nmCh(c,'n3')?NMX.n3:1),0)*repFee()*(p.type==='emg'?emgX(p):PT[p.type].mult)*(1+(p.bonus||0))*sales(ri,c)*(1+(p.addX||0))*badFee()*seatX(c)*vilFee(p)*promoFee());// 24.0.0 빌런·후반 홍보 진료비
-    paid({fee,st:0},ri,ci);exDone(p,fee);
+    paid({fee,p},ri,ci);exDone(p,fee);
     if(typeof WO!=='undefined'&&typeof performance!=='undefined')WO.push({p:{look:p.look,age:p.age,vil:p.vil},ri,ci,t:performance.now()});
     c.p=null;c.s=0;c.wait=0;c.who=null;c.carry=0;
   }
 }
 // 수납 한 명 끝: 돈·평판·진료 수
-function paid(x,ri,ci){sfx('coin');S.money+=x.fee;S.earned=(S.earned||0)+x.fee;S.stars=Math.max(0,S.stars+x.st);S.served++;
+function paid(x,ri,ci){sfx('coin');S.money+=x.fee;S.earned=(S.earned||0)+x.fee;S.served++;if(x.p)rxGive(x.p);// 25.0.0 평판 경험치
   const c=ri!=null?cell(ri,ci):null;fx.push({x:c?c.x+c.w/2:I(83),y:c?c.y+12:Y.wait,s:x.fee?'+'+fmt(x.fee):'무료',t:0})}
 // 9판부터 진행 바는 저절로 차요. 예전 시험 코드가 부르는 이름만 남겨 둠
 function tapStep(){return false}
@@ -79,7 +79,7 @@ const cVis=()=>!$('modal').hidden&&$('mbox').innerHTML.includes('data-act="cgo"'
 const consKs=p=>Object.keys(CONS.card).filter(k=>{const c=CONS.card[k];return (c.tr?unl(c.tr)&&!trsOf(p).includes(c.tr):rlv()>=CONS.rl)&&(!isKid(p)||k==='ortho')});
 const consAcc=(p,k,e,cp)=>{const c=CONS.card[k],cap=CONS.bud[p.bud==null?1:p.bud].cap,x=CONS.exp[e];
   const a=CONS.acc*(c.x>cap?(cap/c.x)**CONS.over:1)+(x?(x.up||0)+(x.int===p.int?CONS.match:0):0)+(S.staff.some(s=>s.nm==='n4'&&act1(s))?.05:0)+(nmIn(0,'n8')?.08:0);// 20판 네임드 n4·n8
-  return Math.max(.02,Math.min(.95,a*(cp?1+.08*(sv(cp,'sk')-3)+.04*(cp.lv-1):1)*(1+.01*(rlv()-1))))};
+  return Math.max(.02,Math.min(.95,a*(cp?1+.08*(sv(cp,'sk')-3)+.04*(cp.lv-1):1)*(1+.01*(rq()-1))))};
 // 코디네이터 추천: 예산 안에서 가장 비싼 카드(없으면 기본 진료만), 설명 카드 없이 기본 수락률
 const consPick=(p,ks)=>ks.filter(k=>CONS.card[k].x<=CONS.bud[p.bud==null?1:p.bud].cap).sort((a,b)=>CONS.card[b].x-CONS.card[a].x)[0]||null;
 function consStart(ri,ci){const p=S.rooms[ri].ch[ci].p;if(!consOn()||tutOn()||p.type==='emg'||Math.random()>=Math.min(1,CONS.p*camX(S.rooms[ri].ch[ci])))return false;
@@ -102,7 +102,7 @@ function consAct(k,v){const o=cOpen,c=o&&S.rooms[o.ri].ch[o.ci];if(!c||!c.p||c.p
 // 결과: 수락하면 수납 때 추가 진료비(기본 진료비 ×x)를 함께 받아요. shortcut: 실제로는 여러 번 나눠 오지만 한 번에 받아요, 재방문을 만들 때 바꿔요
 function consDo(p,k,e,man){delete p.cx;if(!k)return;const c=CONS.card[k],x=CONS.exp[e],over=c.x>CONS.bud[p.bud].cap;
   if(Math.random()<consAcc(p,k,e,consP())+(man?CONS.man:0)){p.addX=c.x*((x&&x.fee)||1);p.addN=c.n;
-    if(over&&Math.random()<CONS.review){const l=starCut(CONS.cut);S.stars=Math.max(0,S.stars-l);sfx('miss');toast(c.n+' 수락했지만 과잉 진료 후기가 올라왔어요. 평판 ★-'+l);if(!man)exCons(1,c)}else if(man){sfx('coin');toast('상담 성공! '+c.n+' 추가 진료비는 진료 끝나면 받아요')}else exCons(1,c)}
+    if(over&&Math.random()<CONS.review){const l=lifeCut(1);sfx('miss');toast(c.n+' 수락했지만 과잉 진료 후기가 올라왔어요'+(l?'. 대기실 인내심 -'+l+'칸':''));if(!man)exCons(1,c)}else if(man){sfx('coin');toast('상담 성공! '+c.n+' 추가 진료비는 진료 끝나면 받아요')}else exCons(1,c)}
   else if(man)toast(c.n+' 상담을 거절했어요');else exCons(0,c)}// 18판: 코디네이터 자동 상담은 알림 없이 동네 소식에 1시간마다 요약
 // 매 틱: 남은 초 표시, 시간이 지나면 코디네이터가 알아서 권해요(자리 비움·방치 포함)
 function consCheck(){if(cOpen&&!cVis())cOpen=null;const now=Date.now();
@@ -113,8 +113,8 @@ function consCheck(){if(cOpen&&!cVis())cOpen=null;const now=Date.now();
 // 자리 비운 동안: 예산 '보통' 환자에게 코디네이터가 권한 기대값만큼 수입을 더해요
 // shortcut: 아이·응급(약 25%)은 대충 빼고 관심사·과잉 권유는 안 따져요, 방치 수입이 실제와 많이 다르면 환자 분포로 계산
 const consOff=()=>{const cp=consP(),p={bud:1,trs:[],age:'mid'},k=consOn()&&consPick(p,consKs(p));return k?1+CONS.p*.75*consAcc(p,k,null,cp)*CONS.card[k].x:1};
-// 15판: 자물쇠 환자 돌려보내기. 나쁜 소문 +0.5(기다리다 떠나면 +1)
-function sendAway(id){const q=S.queue.find(x=>x.id===id);if(!q)return;S.queue=S.queue.filter(x=>x!==q);S.missed++;if(!(nmIn(0,'n8')&&Math.random()<.2))S.bad=Math.min(BAD.max,(S.bad||0)+BAD.send);leftAdd(q);sfx('miss');toast('다른 치과로 안내했어요. 나쁜 소문이 조금 퍼져요');save()}
+// 15판: 자물쇠 환자 돌려보내기(25.0.0 2차: 나쁜 소문 없음)
+function sendAway(id){const q=S.queue.find(x=>x.id===id);if(!q)return;S.queue=S.queue.filter(x=>x!==q);S.missed++;leftAdd(q);sfx('miss');toast('다른 치과로 안내했어요');save()}
 // 19판 진료 경험: 치료 단계를 끝낸 담당자 스킬 경험치 +1(질환 레벨이 스킬보다 높으면 +2). 필요 경험치 8×레벨, 경험으로는 Lv5까지
 function skXp(c){const x=curSub(c),s=S.staff.find(o=>o.id===c.who);if(!x||!s||!SKL.on)return;const sl=skL(s,x.t);if(!sl||sl>=xpCapNow())return;
   s.tx=s.tx||{};s.tx[x.t]=(s.tx[x.t]||0)+(dlOf(c.p,x.t)>sl?SKL.xpHard:1)*skXpX(s);if(s.tx[x.t]>=SKL.xpNeed*sl){s.tx[x.t]=0;s.tk[x.t]=sl+1;toast(s.name+' '+TR[x.t].n+' 스킬 Lv'+(sl+1)+'로 올랐어요')}}
