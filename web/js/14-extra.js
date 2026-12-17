@@ -33,7 +33,7 @@ function exDay(){const x=exS();if(x.day!==dayNo()){const z=x.goals.find(g=>g.k==
   if(z&&!z.got&&dayNo()-x.day===1&&!S.pending&&!x.off&&!S.queue.length){z.c=1;z.v=goalRew()}
     dayEndPay(x);goalsNew()}return x}
 // 18.0.8(G1): 상자는 3개(대기 0명 포함) 모두 달성해야 열려요. 대기 0명은 마감 때 정해지니, 그때 못 받은 목표·상자를 한꺼번에 넣어 줘요
-function dayEndPay(x){let v=0;x.goals.forEach(g=>{if(!g.got&&g.c>=g.n){g.got=1;v+=g.v??goalRew()}});if(!x.box&&x.goals.length&&x.goals.every(g=>g.got)){x.box=1;v+=boxRew();gemGive(GEM.goal,'진료 목표 3개 달성')}
+function dayEndPay(x){let v=0;x.goals.forEach(g=>{if(!g.got&&g.c>=g.n){g.got=1;v+=g.v??goalRew()}});if(!x.box&&x.goals.length&&x.goals.every(g=>g.got)){x.box=1;qAdd('box');v+=boxRew();gemGive(GEM.goal,'진료 목표 3개 달성')}
   if(v){S.money+=v;S.earned=(S.earned||0)+v;toast('어제 진료 목표 보상 '+fmt(v)+(x.box?' (선물 상자 포함)':''))}}
 // 코디네이터 자동 상담 결과: 1시간(게임 시간)마다 한 줄로 요약, 비싼 진료(×3 이상) 수락은 따로 한 줄
 function exCons(ok,c){const x=exS(),s=x.cs||(x.cs={n:0,ok:0,t:Date.now()});s.n++;if(ok)s.ok++;if(ok&&c.x>=3)newsAdd('코디네이터 상담: '+c.n+' 수락')}
@@ -42,7 +42,7 @@ function exDone(p,fee){const x=exDay();x.inc+=Math.max(0,fee||0);x.goals.forEach
 const goalTxt=g=>g.k==='serve'?'환자 '+g.n+'명 진료하기'+(g.w?'(금이빨 1개)':''):g.k==='zero'?'대기 0명으로 하루 마감':TR[g.tr].n+' '+g.n+'건';
 const goalRew=()=>Math.max(EX.goalMin,Math.round(exS().inc*EX.goalPct/1000)*1000),boxRew=()=>Math.max(EX.boxMin,Math.round(exS().inc*EX.boxPct/1000)*1000);
 function goalClaim(i){const x=exDay(),g=x.goals[i];if(!g||g.got||g.c<g.n)return;g.got=1;const v=g.v??goalRew();S.money+=v;S.earned=(S.earned||0)+v;sfx('coin');toast('진료 목표 달성! '+fmt(v));save();exRender(1)}
-function boxClaim(){const x=exDay();if(x.box||!x.goals.every(g=>g.got))return;x.box=1;const v=boxRew();gemGive(GEM.goal,'진료 목표 3개 달성');S.money+=v;S.earned=(S.earned||0)+v;sfx('up');toast('선물 상자: '+fmt(v));save();exRender(1)}
+function boxClaim(){const x=exDay();if(x.box||!x.goals.every(g=>g.got))return;x.box=1;qAdd('box');const v=boxRew();gemGive(GEM.goal,'진료 목표 3개 달성');S.money+=v;S.earned=(S.earned||0)+v;sfx('up');toast('선물 상자: '+fmt(v));save();exRender(1)}
 // ── ③ 상담 개편: 팝업 없음. 코디네이터가 방침대로 권하고, 비싼 건(예산 높음·교정·임플란트 후보)만 대기 카드로 최대 3장 남겨요
 // 대기 카드는 시간 제한이 없고, 진료가 끝날 때까지 안 고르면 방침대로 마감(불이익 없음). 직접 고르면 수락률 +15%p(임시)
 CONS.man=.15;
@@ -113,8 +113,8 @@ function stHTML(){const s=ex2(),c=s.cur,t=stT(),n=Date.now(),ids=Object.keys(STU
     const fr=t[id]?`<img src="${STP}frame/gold${w}.png" class="stf">`:now?`<i class="stf sta${w}"></i>`:can?`<img src="${STP}frame/white${w}.png" class="stf"><i class="stf str${w}"></i>`:'';
     g+=`<button class="stn${stSel===id?' on':''}" data-act="e2sel:0:${id}" style="left:${x-30}px;top:${top}px;width:60px"><span style="position:relative;display:block;width:${w}px;height:${w}px;margin:0 auto"><img src="${STP}node/${id}.png" width="${w}" height="${w}" style="${lock?'filter:grayscale(1) brightness(.75)':''}">${fr}${lock?`<img src="${STP}misc/lock.png" width="8" height="10" style="position:absolute;right:0;bottom:0">`:''}</span><small>${d.s||d.n}</small></button>`});
   const d=STUDY.n[stSel],r=STUDY.r[d.r],cs=stCost(stSel),ms=stMs(stSel),now=c&&c.k===stSel;stShown={k:stSel,c:cs};
-  const pre=(d.p||[]).map(p=>t[p]?STUDY.n[p].n:`<span style="color:#c0392b">${STUDY.n[p].n}</span>`).join(' + ');
-  const info=`<div class="card" style="margin-top:8px"><h3>${d.n} <small>${r.n}</small></h3><p>${stEff(stSel)}</p>${pre?`<p class="muted">선행: ${pre}</p>`:''}${stGate(d.r)?'':`<p style="color:#c0392b">${stGateTxt(d.r)}</p>`}
+  const pre=(d.p||[]).map(p=>t[p]?STUDY.n[p].n:`<span style="color:var(--dk-red,#c0392b)">${STUDY.n[p].n}</span>`).join(' + ');
+  const info=`<div class="card" style="margin-top:8px"><h3>${d.n} <small>${r.n}</small></h3><p>${stEff(stSel)}</p>${pre?`<p class="muted">선행: ${pre}</p>`:''}${stGate(d.r)?'':`<p style="color:var(--dk-red,#c0392b)">${stGateTxt(d.r)}</p>`}
     ${t[stSel]?'<p class="muted">마쳤어요</p>':now?`<p class="muted">공부 중 · ${hm(Math.max(0,c.until-n))} 남음</p>`:B('e2st:0:'+stSel,'공부하기',fmt(cs)+' · '+hm(ms),!stCan(stSel)||!!c||S.money<cs)+(c?'<br><small class="muted">다른 공부를 하고 있어요</small>':'')}</div>`;
   const an=(k,w,f)=>`@keyframes ${k}{${f.map((u,i)=>Math.round(i*100/f.length)+'%{background-image:url('+STP+'frame/'+u+')}').join('')}}.${k}{background-size:${w}px ${w}px;animation:${k} ${f.length*.2}s steps(1) infinite}`;
   const css=`<style>.stw{overflow-x:auto}.stt{position:relative;width:300px;height:460px;margin:0 auto}.stn{position:absolute;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;text-align:center;line-height:1}.stn small{display:block;font-size:10px;margin-top:1px;white-space:nowrap}.stn.on small{background:var(--ink);color:var(--paper)}.stf{position:absolute;left:0;top:0;width:100%;height:100%}${an('sta32',32,['study32_0.png','study32_1.png','study32_2.png','study32_3.png'])}${an('sta48',48,['study48_0.png','study48_1.png','study48_2.png','study48_3.png'])}${an('str32',32,['ready32_0.png','ready32_1.png'])}${an('str48',48,['ready48_0.png','ready48_1.png'])}</style>`;

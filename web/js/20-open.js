@@ -7,7 +7,7 @@ const UL={rep:'치료하면 평판 경험치가 쌓여 손님이 늘어요',gem:
   gemshop:'보석으로 시간을 줄여요',news:'동네 소식과 제약회사 샘플이 와요',study:'원장님이 공부하면 병원 전체가 빨라져요',cap:'',r2:'',bug:'',xray:'방사선실에서 필름을 판독해요'};
 // 열리는 계기(3절 해금 순서표)
 const ULC={rep:()=>rlv()>=2||!obOn()&&(S.rx||0)>0,gem:()=>(S.gem||0)>0,goal:()=>!obOn(),
-  staff:()=>S.apps.length>0||rlv()>=2&&!obOn(),fac:()=>!!deskP(),rooms:()=>(S.ng||0)>=2||chairs0()>=2,
+  staff:()=>S.apps.length>0||rlv()>=2&&!obOn(),fac:()=>!!deskP(),rooms:()=>(S.ng||0)>=2||!!(S.qok&&S.qok.q1_1)||!!deskP()||chairs0()>=2,
   spd:()=>dayNo()>=2&&!S.pending&&!S.dayShow&&!mOpen(),score:()=>chairs0()>=2,goals:()=>dayNo()>=2,guest:()=>dayNo()>=2,cry:()=>dayNo()>=2,
   gemshop:()=>!!(S.ul&&S.ul.spd)&&(S.gem||0)>=15,/* 22.0.0 QA: 첫 정산 → 배속 → 보석 상점 순서 */news:()=>dayNo()>=3,study:()=>rlv()>=STUDY.rl,cap:()=>rlv()>=75,r2:()=>rlv()>=75,bug:()=>!obOn(),xray:()=>!!(S.rooms[1]&&S.rooms[1].open)};
 const ulOn=k=>!S.ul||!!(S.ul.all||S.ul[k]);

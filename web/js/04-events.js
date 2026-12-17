@@ -4,7 +4,7 @@
 // 9.4판 월급: 게임 30일(=실제 7.5시간)마다 매월 1일(31일차·61일차…)에 정산. 육아휴직 중(무급)·대체 인력은 빼요.
 // 돈이 모자라면 낼 수 있는 만큼 내고 나머지는 '밀린 월급'으로 남아, 이후 들어오는 돈에서 먼저 갚아요(플레이는 그대로)
 const PAY={doc:3000000*DAYK,hyg:1500000*DAYK,aide:1000000*DAYK,desk:1200000*DAYK,vice:5000000*DAYK};
-const payOf=s=>Math.round((s.nm?NAMEDX.payX:1)*(s.vice?PAY.vice:PAY[s.role])*(1+.15*(s.lv-1))*(1+.05*(['hp','mt','sk','po'].reduce((m,k)=>m+sv(s,k),0)-12))*(s.raise||1)/1000)*1000;
+const payOf=s=>Math.round((s.vice?1:grPay(s))*(s.vice?PAY.vice:PAY[s.role])*(1+.15*(s.lv-1))*(1+.05*(['hp','mt','sk','po'].reduce((m,k)=>m+sv(s,k),0)-12))*(s.raise||1)/1000)*1000;
 const payroll=()=>[...S.staff.filter(x=>!x.temp&&!x.leave),...vicesA().map(v=>Object.assign({vice:1},v))];
 const monOf=d=>Math.floor((d-1)/30)+1,domOf=d=>(d-1)%30+1;
 const dateTxt=d=>monOf(d)+'월 '+domOf(d)+'일';
@@ -17,28 +17,11 @@ const quitP=s=>MENT.quit*(6-sv(s,'mt'))*((S.owed||0)>0?MENT.owedX:1)*(s.grudge&&
 const raiseP=s=>MENT.raise*(6-sv(s,'mt'));
 function mentRoll(){if(tutOn()||S.mevt)return;const pool=S.staff.filter(x=>!x.temp&&!x.leave);
   for(const s of pool){if(Math.random()<quitP(s)){S.mevt={k:'quit',id:s.id};break}if(Math.random()<raiseP(s)){S.mevt={k:'raise',id:s.id};break}}mentShow()}
-// 9.4판 내보내기: 해고는 무조건 나가지만 위로금(월급 3달치)과 평판 10% 하락. 권고사직은 비용 없이 평판 5% 하락,
-// 멘탈이 낮을수록 받아들이고(멘탈1 80%~멘탈5 40%), 받아들이면 남은 직원·부원장마다 30% 확률로 멘탈 -1. 거절하면 그대로 남고 5일 동안 서운해해요
-const OUT={fireX:3,fireStar:.1,advStar:.05,acc:.4,accStep:.1,hit:.3};
 const outFind=id=>S.staff.find(x=>x.id===id&&!x.temp&&!x.leave)||vicesA().find(x=>x.id===id);
 const isVice=x=>vicesA().includes(x);
 const outName=x=>isVice(x)?'부원장':ROLE[x.role].n;
 const outPay=x=>payOf(isVice(x)?Object.assign({vice:1},x):x);
-const fireCost=x=>outPay(x)*OUT.fireX;
-const advP=x=>Math.min(1,OUT.acc+OUT.accStep*(5-sv(x,'mt')));
 function outRemove(x){if(isVice(x))S.vices=S.vices.filter(v=>v!==x);else S.staff=S.staff.filter(v=>v!==x)}
-function outAsk(id){const x=outFind(id);if(!x)return;
-  modal(`<h2>${x.name} 내보내기</h2><p>${outName(x)} <b>${x.name}</b> · Lv ${x.lv} · 멘탈 ${sv(x,'mt')} · 월급 ${fmt(outPay(x))}</p>
-  <ul><li><b>해고</b>: 무조건 나가요. 위로금 ${fmt(fireCost(x))}(월급 ${OUT.fireX}달치)이 들어요. 평판은 그대로예요.</li>
-  <li><b>권고사직</b>: 비용이 없고 평판도 그대로예요. 받아들일 확률 ${Math.round(advP(x)*100)}%(멘탈이 낮을수록 높아요). 받아들이면 남은 직원마다 ${Math.round(OUT.hit*100)}% 확률로 멘탈이 1 떨어져요. 거절하면 그대로 남고 ${MENT.grudgeDays}일 동안 서운해해요.</li></ul>
-  <div class="row">${B('ofire:'+x.id,'해고',fmt(fireCost(x)),S.money<fireCost(x),'alt')}${B('oadv:'+x.id,'권고사직','비용 없음',false,'alt')}${B('mclose','그만두기','',false,'ghost')}</div>`)}
-function outDo(id,fire){const x=outFind(id);if(!x)return;
-  if(fire){if(!spend(fireCost(x)))return;outRemove(x);closeModal();sfx('miss');toast(x.name+ju(x.name,'을','를')+' 해고했어요');return}// 25.0.0: 계약 종료는 평판 손해 없음(rep-td 검수 A8)
-  closeModal();
-  if(Math.random()>=advP(x)){x.grudge=Date.now()+MENT.grudgeDays*DAY;toast(x.name+ju(x.name,'이','가')+' 권고사직을 거절했어요. '+MENT.grudgeDays+'일 동안 서운해해요');return}
-  outRemove(x);
-  let hit=0;for(const y of [...S.staff.filter(v=>!v.temp&&!v.leave),...vicesA()])if(Math.random()<OUT.hit&&sv(y,'mt')>1){y.st=y.st||{hp:3,mt:3,sk:3,po:3};y.st.mt=sv(y,'mt')-1;hit++}
-  sfx('miss');toast(x.name+ju(x.name,'이','가')+' 권고사직을 받아들였어요'+(hit?' · 직원 '+hit+'명 멘탈 -1':''))}
 // 9.4판 지출: 매월 1일 고정 지출(임대료·관리비, 세금)과, 하루에 한 번 생길 수 있는 선택형 지출(학회비·회식·교육·인테리어·장비 수리)
 // 선택형은 최근 하루 수입에 비례해요. 돈이 모자라도 플레이는 막지 않아요(고정 지출은 밀렸다가 돈이 생기면 자동으로 내요)
 const SPEND={rent:1500000*DAYK,rentLv:.03,tax:.1,ev:perDay(.5),stack:days(8),brokeX:.7,brokeDays:days(3),decorMax:10,decorPer:.04,
@@ -54,7 +37,7 @@ function jobTick(){const j=S.job;if(!j)return;let n=0;
   if(S.job&&S.apps.length>=JOB.max&&Date.now()>=j.next){S.job=null;toast('지원자 자리가 꽉 차서 공고를 마감했어요')}
   if(n){S.appSeen=false;toast(n>1?'지원자 '+n+'명이 왔어요':'지원자 1명이 왔어요. 직원 메뉴에서 볼 수 있어요')}
   if(!S.job&&j.left<=0&&n)toast(JOB[j.k].n+ju(JOB[j.k].n,'이','가')+' 마감됐어요')}
-const promoCost=k=>Math.round(Math.max(PROMO[k].min,PROMO[k].k*avgDay())/10000)*10000;
+const promoCost=k=>PROMO[k].free?0:Math.round(Math.max(PROMO[k].min,PROMO[k].k*avgDay())/10000)*10000;
 const evCost=k=>Math.round(Math.min(EVT.cap[evTier()],Math.max(SPEND[k].min,SPEND[k].k*avgDay()/DAYK))/10000)*10000;
 // 20판(원장님 결정): 큰 이벤트(인테리어·무면허 적발·부당해고 적발)는 진료실2 개방 뒤부터. 금액은 보유 돈 비례 대신 하루 평균 수입 비례 + 단계별 상한. 첫 적발은 경고만
 const evTier=()=>S.rooms[2]&&S.rooms[2].open?2:S.rooms[1]&&S.rooms[1].open?1:0,bigOn=()=>evTier()>=EVT.bigFrom;
@@ -114,7 +97,7 @@ function tick(dt){
   teamFix();roomAuto();if(S.teamTip&&!S.intro&&!obOn()){const n=S.teamTip;S.teamTip=0;toast('이제 직원이 진료팀으로 모든 진료실을 함께 맡아요'+(n===2?'. 조무사를 뽑으면 팀이 더 빨라져요':''))}// 23.0.0 옛 저장 안내 한 번
   if(!S.unl)S.unl=Object.keys(TR).filter(unl);
   for(const t in TR)if(!S.unl.includes(t)&&unl(t)){S.unl.push(t);sfx('up');toast(BOSSUNL[t]?BOSSUNL_MSG:TR[t].n+' 진료가 열렸어요');save()}
-  const d=dayNo();if(!S.ds)S.ds=daySnap(d);else if(S.ds.d<d)daySettle(d);if(!S.wave||S.wave.d!==d)waveStart(d);jobTick();if(S.appDay!==d){S.appDay=d;S.vcand=null;if(!tutOn()&&!newbie()&&!(Math.random()<LEAVE.chance&&startLeave()))polRoll();if(!newbie()){mentRoll();spendRoll()}}
+  const d=dayNo();if(!S.ds)S.ds=daySnap(d);else if(S.ds.d<d)daySettle(d);if(!S.wave||S.wave.d!==d)waveStart(d);if(S.appDay!==d){S.appDay=d;if(typeof gFreeDay==='function')gFreeDay(d);S.vcand=null;if(!tutOn()&&!newbie())polRoll();if(!newbie()){spendRoll()}}
   leaveCheck();growCheck();dayShowCheck();mentShow();spendShow();consCheck();vilTick(dt);waveTick(dt);
   if((S.owed||0)>0&&S.money>0){const x=Math.min(S.owed,S.money);S.owed-=x;S.money-=x;if(!S.owed)toast('밀린 월급을 다 갚았어요')}
   else if((S.dues||0)>0&&S.money>0){const x=Math.min(S.dues,S.money);S.dues-=x;S.money-=x;if(!S.dues)toast('밀린 임대료·세금을 다 냈어요')}
@@ -143,7 +126,7 @@ function tick(dt){
       // 앉은 환자는 대기실처럼 기다림 바가 줄어요. 다 되면 대기실과 같이 돌아가요(대기실 인내심 -1칸)
       if(pl.bk){const bk=pl.bk;c.carry=0;if(!tutOn()){c.p.waited+=dt*calm(ri);if(c.p.waited>=c.p.max){c.p=null;c.s=0;c.t=0;c.u=0;c.wait=0;S.missed++;lifeCut(1);sfx('miss');toast((x=>x+ju(x,'이','가'))(bk==='all'?'직원':RSN[bk])+' 없는 체어에서 기다리던 환자가 돌아갔어요')}}return}
       // 11판: 담당이 다른 체어를 보고 있으면 막대만 멈추고 기다려요(게이지는 줄지 않음)
-      if(pl.wait){c.carry=0;return}
+      if(pl.wait||(c.p.vboss&&c.p.vs===1)){c.carry=0;return}// 26.0.0 보스 막대 중엔 진료 멈춤
       // 한 단계가 끝나면 다음 단계 담당은 다음 순간에 다시 정해요(남은 시간은 넘겨줌)
       const sp=pl.sp*(c.fx>0?EX2.sp.x:1),d=stepDur(c)*vilSlow(c.p),need=(1-c.t)*d/sp,left=dt+(c.carry||0);c.carry=0;
       if(left>=need&&c.s===4&&c.p.cx&&!c.p.cx.card){c.t=.99;return}// 상담 창에서 고르는 중이면 상담 단계 끝에서 기다려요
@@ -152,7 +135,7 @@ function tick(dt){
   });
   // 수납: 한 번에 한 명. 코디네이터가 없으면 지금 쉬는 위생사가 반 속도로 봐요
   if(S.pay&&S.pay.length){const x=S.pay[0],dk=deskP(),hy=dk?null:S.staff.find(s=>act1(s)&&(s.role==='hyg'||s.role==='aide')&&!usedAll.has(s.id));
-    const sp=dk?payX(dk):hy?PAYQ.hyg:0;S.payBy=dk?'desk':hy?hy.id:null;
+    const sp=(dk?payX(dk):hy?PAYQ.hyg:0)*s2Pay();S.payBy=dk?'desk':hy?hy.id:null;
     if(sp>0){x.t+=dt*sp/PAYQ.d;if(x.t>=1){S.pay.shift();paid(x)}}}
 }
 // 23.0.0(원장님 결정 R2·R4): 12판 간호조무사 위생사 업무 적발(aideRoll·aideCatch·aideShow)은 당분간 삭제
@@ -161,7 +144,7 @@ function tick(dt){
 const viceSeen=()=>rlv()>=VICE.show||vicesA().length>0;
 function viceHTML(){
   const vs=vicesA(),can=rlv()>=VICE.rl;if(!viceSeen())return '';
-  const list=vs.map(v=>`<div class="staff"><div><span class="tag doc">부원장</span> <span class="nm">${v.name}</span> <span class="muted">Lv ${v.lv} · 자동 운영 +${viceH(v)}시간${vsulk(v)?' · 갈등으로 효과 -'+Math.round(vsulk(v)*100)+'%':''}</span>${pips(v)}</div><div></div><div class="row" style="grid-column:1/-1">${B('out:'+v.id,'내보내기','해고·권고사직',tutOn(),'ghost')}${B('vlv:'+v.id,'부원장 레벨업',v.lv>=VICE.max?'최고 레벨':'자동 운영 +2시간 · '+fmt(viceCost(v)),v.lv>=VICE.max||S.money<viceCost(v),'',0)}</div></div>`).join('');
+  const list=vs.map(v=>`<div class="staff"><div><span class="tag doc">부원장</span> <span class="nm">${v.name}</span> <span class="muted">Lv ${v.lv} · 자동 운영 +${viceH(v)}시간${vsulk(v)?' · 갈등으로 효과 -'+Math.round(vsulk(v)*100)+'%':''}</span>${pips(v)}</div><div></div><div class="row" style="grid-column:1/-1">${B('vlv:'+v.id,'부원장 레벨업',v.lv>=VICE.max?'최고 레벨':'자동 운영 +2시간 · '+fmt(viceCost(v)),v.lv>=VICE.max||S.money<viceCost(v),'',0)}</div></div>`).join('');
   const sum=vs.length?`<p class="muted">지금 자리를 비우면 ${offTxt()}까지 병원이 자동으로 돌아가요(최대 12시간). 진료 속도 +${Math.round((viceSpd()-1)*100)}%, 직원 사내 정치 확률 ×${polGuard().toFixed(2)}.</p>`:'';
   let hire='';
   if(vs.length<VICE.num){const c=vcand(),hc=hireViceCost();
@@ -169,23 +152,14 @@ function viceHTML(){
   return list+sum+hire+`<p class="muted">부원장 스탯: 체력은 자동 운영 시간, 손재주는 전체 진료 속도, 정치력은 직원들의 사내 정치를 눌러요. 부원장끼리는 정치력이 높을수록 서로 부딪쳐요(최대 ${VICE.num}명).</p>`;
 }
 
-// ---------- 육아휴직 ----------
+// ---------- 근속 ----------
 const tenure=s=>Math.max(0,Math.floor((Date.now()-(s.hired||s.since||Date.now()))/DAY));
-// 근속 성장: 근속 일수가 GROW.every의 배수가 될 때마다 5 아래인 스탯 하나가 1 올라요(휴직 중엔 멈춤)
-function growCheck(){const ks=['hp','mt','sk','po'];for(const s of [...S.staff.filter(x=>!x.temp),...vicesA()]){if(s.leave)continue;
+// 근속 성장: 근속 일수가 GROW.every의 배수가 될 때마다 5 아래인 스탯 하나가 1 올라요
+function growCheck(){const ks=['hp','mt','sk','po'];for(const s of [...S.staff.filter(x=>!x.temp),...vicesA()]){
   const n=Math.floor(tenure(s)/GROW.every);if(s.gn==null){s.gn=n;continue}
   while(s.gn<n){s.gn++;if(!s.st)s.st={hp:3,mt:3,sk:3,po:3};const lo=ks.filter(k=>sv(s,k)<5);if(!lo.length)break;const k=pick(lo);s.st[k]=sv(s,k)+1;toast(s.name+' 근속 '+(s.gn*GROW.every)+'일: '+STAT[k]+' +1')}}}
-function worth(s){const t=tenure(s);if(s.lv>=5||t>=10||sv(s,'sk')>=5)return {g:'핵심 인력',c:'#1e7a6e',d:'오래 일했거나 실력이 좋아요. 복귀를 기다리는 게 나아요.'};if(s.lv<=2&&t<3&&sv(s,'sk')<=3)return {g:'대체 가능',c:'#a02a2a',d:'근속이 짧고 레벨이 낮아요. 같은 수준의 지원자를 쉽게 구할 수 있어요.'};return {g:'보통',c:'#8a6a1a',d:'꼭 필요하진 않지만 손발은 맞아요.'}}
-const tempCost=s=>Math.round(cost.hire({role:s.role,lv:Math.max(1,s.lv-1)})*1.5);
 // 9.7판 초반 보호(사용자 요청): 진료실 1에 체어 3개가 들어올 때까지는 퇴사·월급 인상 요구·선택 지출·육아휴직·사내 정치 이벤트가 안 생겨요
 const newbie=()=>S.rooms[0].n<3;
-function startLeave(force){
-  if(S.staff.some(s=>s.leave))return false;
-  const pool=S.staff.filter(s=>!s.temp&&!s.leave);
-  if(!force&&staffN()<LEAVE.minStaff)return false;if(!pool.length)return false;
-  const s=pick(pool);s.leave={until:Date.now()+LEAVE.days*DAY,cover:null,asked:false,due:false};
-  sfx('alert');save();leaveCheck();return s;
-}
 function leaveModalOpen(){return !$('modal').hidden}
 // 사내 정치: 정치력 4 이상 직원이 많을수록 하루마다 갈등이 날 확률이 커짐
 const POL={per:.06*DAYK,max:perDay(.45),days:days(1)};
@@ -221,29 +195,6 @@ function leaveCheck(){
   if(S.pol){const V=S.pol.v,a=polWho(S.pol.a),b=polWho(S.pol.b);
     if(!a||!b||a.leave||b.leave){S.pol=null}else{const c=polCost(a);
     modal(`<h2>${V?'부원장끼리 갈등':'사내 정치'}</h2><p>${rn(a)} <b>${a.name}</b>(정치력 ${sv(a,'po')})${ju(a.name,'이','가')} ${rn(b)} <b>${b.name}</b>${ju(b.name,'과','와')} 갈등을 만들었어요.</p><p class="muted">${V?'부원장의 정치력은 직원들의 사내 정치를 눌러 주지만, 부원장끼리는 서로 부딪쳐요.':'정치력이 높은 직원은 환자 상담으로 수익을 올리지만, 사내 갈등도 자주 만들어요.'} 멘탈이 높을수록 덜 흔들려요.</p><div class="row">${B('polleave','그냥 두기',b.name+(V?' 하루 효과 -':' 하루 속도 -')+Math.round(polPen(b)*100)+'%',false,'ghost')}${B('polmed','중재하기',fmt(c),S.money<c)}</div>`);return}}
-  const ask=S.staff.find(s=>s.leave&&!s.leave.asked);
-  if(ask){const s=ask,w=worth(s),c=tempCost(s);
-    modal(`<h2>육아휴직 신청</h2><p>${ROLE[s.role].n} <b>${s.name}</b>${ju(s.name,'이','가')} 육아휴직을 신청했어요. 육아휴직은 법으로 보장돼서 거부할 수 없어요. ${LEAVE.days}일(${hm(LEAVE.days*DAY)}) 뒤 복귀해요.</p><p>근속 ${tenure(s)}일 · Lv ${s.lv} · <b style="color:${w.c}">${w.g}</b><br><small class="muted">${w.d}</small></p><p>휴직하는 동안 빈자리를 어떻게 할까요?</p><div class="row">${B('lvsolo:'+s.id,'남은 직원으로 버티기','비용 없음 · 그 자리가 빔',false,'ghost')}${B('lvtemp:'+s.id,'대체 인력 쓰기','Lv '+Math.max(1,s.lv-1)+' · '+fmt(c),S.money<c)}</div>`);return}
-  const back=S.staff.find(s=>s.leave&&s.leave.asked&&now>=s.leave.until);
-  if(back){const s=back,w=worth(s);
-    modal(`<h2>육아휴직 종료</h2><p>${ROLE[s.role].n} <b>${s.name}</b>의 육아휴직이 끝났어요.</p><p>근속 ${tenure(s)}일(휴직 기간 포함) · Lv ${s.lv} · <b style="color:${w.c}">${w.g}</b><br><small class="muted">${w.d}</small></p><p class="muted">휴직을 이유로 해고하는 건 위법이에요(남녀고용평등법 제19조 제3항). 들키면 벌금과 평판 하락이 있어요. 병원 문을 닫지는 않아요.</p><div class="row">${B('lvfire:'+s.id,'해고하기','들킬 확률 '+Math.round(LEAVE.catch*100)+'%',false,'ghost')}${B('lvback:'+s.id,'복귀시키기','원래 자리로')}</div>`)}
-}
-function leaveCover(id,temp){
-  const s=S.staff.find(x=>x.id===id);if(!s||!s.leave)return;
-  if(temp){const c=tempCost(s);if(!spend(c))return;const t={id:++S.seq,role:s.role,lv:Math.max(1,s.lv-1),name:pick(SUR)+pick(GIV),temp:s.id,hired:Date.now(),st:{hp:3,mt:3,sk:Math.max(1,sv(s,'sk')-1),po:2}};S.staff.push(t);s.leave.cover=t.id;toast('대체 인력 '+t.name+ju(t.name,'이','가')+' '+s.name+' 자리를 맡아요')}
-  else toast(s.name+'의 자리가 비어요. 남은 직원들이 버텨요');
-  s.leave.asked=true;closeModal();save();renderSheet&&tab&&renderSheet();leaveCheck();
-}
-function leaveEnd(id,fire){
-  const s=S.staff.find(x=>x.id===id);if(!s||!s.leave)return;
-  S.staff=S.staff.filter(x=>x.temp!==s.id);
-  delete s.leave;closeModal();
-  if(fire){S.staff=S.staff.filter(x=>x.id!==s.id);
-    if(bigOn()&&Math.random()<LEAVE.catch){const warn=firstCatch('leave'),fine=warn?0:fineAmt(),paid=Math.min(S.money,fine),lost=warn?0:1;S.money-=paid;if(lost)S.bad=Math.min(BAD.max,(S.bad||0)+lost);sfx('miss');
-      modal(`<h2>부당해고가 적발됐어요</h2><p>${s.name}의 신고로 근로감독을 받았어요.</p><ul>${warn?'<li><b>첫 적발이라 경고만 받았어요.</b> 다음부터는 벌금과 나쁜 소문이 있어요</li>':'<li>벌금 '+fmt(paid)+'</li><li>나쁜 소문 +'+lost+'</li>'}</ul><p class="muted">실제 법(제37조 제2항 3호)은 3년 이하 징역 또는 3천만원 이하 벌금이에요. 게임에서는 벌금과 나쁜 소문만 생기고 진료는 계속돼요.</p><div class="row">${B('mclose','확인')}</div>`)}
-    else toast(s.name+ju(s.name,'을','를')+' 해고했어요. 이번엔 조용히 넘어갔어요')}
-  else{sfx('up');toast(s.name+ju(s.name,'이','가')+' 복귀했어요'+(s.role==='desk'?'':' (원래 팀 자리)'))}// 23.0.0: 팀 자리는 휴직 중에도 그대로라 원래 자리로 돌아와요
-  save();tab&&renderSheet();
 }
 function offline(sec,t0){
   let cap=0,feeRate=0;
@@ -254,7 +205,7 @@ function offline(sec,t0){
   const st=t0==null?Date.now()-sec*1000:t0,pr=S.promo&&PROMO[S.promo.k],on=pr?Math.max(0,Math.min(S.promo.until,st+sec*1000)-Math.max(st,S.promo.from||st))/1000:0;
   const lam0=.9*Math.min(1/LOAD.min,(1/arrival(true,true))*(1+(pr?pr.x*promoN(S.promo)*on/sec:0)));// 14판: 홍보를 곱한 뒤 2.5초 하한(켜 둘 때와 같게)
   // 25.0.0 2차: 떠남이 나쁜 소문을 안 만들어서 방치 중 소문 계산 없음(떠남은 손님만 놓침)
-  const L=lockShare(),lam=lam0,ok=Math.min(lam*(1-L),cap),served=Math.floor(ok*gs),m0=served*feeRate/cap*stamina()*consOff()*(pr?1+promoEff(S.promo.k,promoN(S.promo)).fee*on/sec:1);// 24.0.0: 하한에 잘린 홍보 몫 진료비(켜져 있던 시간만큼)
+  const L=lockShare(),lam=lam0,ok=Math.min(lam*(1-L),cap),served=Math.floor(ok*gs),m0=served*feeRate/cap*stamina()*consOff()*(pr&&pr.free?1-on/sec:pr?1+promoEff(S.promo.k,promoN(S.promo)).fee*on/sec:1);// 24.0.0: 하한에 잘린 홍보 몫 진료비(켜져 있던 시간만큼)
   return {money:Math.round(m0),pat:served,miss:Math.floor((lam-ok)*gs),lock:Math.floor(lam*L*gs),bad:0,badLoss:0};
 }
 function settle(ms){
@@ -283,4 +234,4 @@ const skCan=list=>list.some(s=>s.tk&&Object.keys(TR).some(t=>unl(t)&&skRoles(t).
 const roomOK=i=>typeof bossClr==='function'&&bossClr(ROOM_LV[i]);// 개정 2: 진료실 2·3 = 평판 Lv100·200 보스 클리어
 const roomNext=lv=>{for(let i=1;i<S.rooms.length;i++)if(!S.rooms[i].open)return roomOK(i)?i:0;return 0};
 function roomAuto(){for(let i=1;i<S.rooms.length;i++){const r=S.rooms[i];if(r.open)continue;if(!S.rooms[i-1].open||!roomOK(i))break;
-  r.open=true;if(i===2&&!S.dlk)S.dlk=1;if(i===NAMEDX.room){const fr=nmFree();if(fr.length){S.apps=S.apps||[];S.apps.push(nmApp(pick(fr)));S.appSeen=false;setTimeout(()=>toast('진료실 '+(i+1)+' 개원 축하! 특별한 지원자가 왔어요. 직원 메뉴에서 볼 수 있어요'),1500)}}sfx('up');toast('평판 Lv'+ROOM_LV[i]+' 보스 클리어! 진료실 '+(i+1)+ju(i+1,'이','가')+' 열렸어요. 진료팀이 알아서 맡아요');if(i===1&&!S.tut&&typeof tip==='function'){closeSheet();tip('r2');tutUI()}save()}}
+  r.open=true;if(i===2&&!S.dlk)S.dlk=1;if(i===NAMEDX.room&&!S.r3gift){S.r3gift=1;const fr=nmFree();if(fr.length){gJoin({gr:3,cid:pick(fr)});setTimeout(()=>toast('진료실 '+(i+1)+' 개원 축하! 특별한 지원자가 왔어요. 직원 메뉴에서 볼 수 있어요'),1500)}}sfx('up');toast('평판 Lv'+ROOM_LV[i]+' 보스 클리어! 진료실 '+(i+1)+ju(i+1,'이','가')+' 열렸어요. 진료팀이 알아서 맡아요');if(i===1&&!S.tut&&typeof tip==='function'){closeSheet();tip('r2');tutUI()}save()}}

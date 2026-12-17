@@ -41,8 +41,8 @@ function clinicScore(){const p=scParts();return Math.round(SCORE.base*Math.sqrt(
 let scT=0,scShow=null,scA=null,scShk=0,scPrev=null;
 const scWho=()=>new Map(S.staff.filter(scIn).map(s=>[s.id,s]));
 function scWhy(){const now=scWho(),lost=scPrev?[...scPrev.values()].filter(s=>!now.has(s.id)):[];scPrev=now;if(!lost.length)return '진료력이 내려갔어요 · 다시 채우면 돌아와요';
-  const s=lost[0],x=S.staff.find(o=>o.id===s.id),why=x&&x.leave?'휴직해서':x?'자리를 비워서':'그만둬서',rn=s.id===1?'대표원장':ROLE[s.role].n;
-  return (lost.length>1?s.name+' 외 '+(lost.length-1)+'명이 '+why.replace('휴직해서','자리를 비워서'):rn+' '+s.name+ju(s.name,'이','가')+' '+why)+' 진료력이 내려갔어요 · 직원을 채우면 돌아와요'}
+  const s=lost[0],x=S.staff.find(o=>o.id===s.id),why=x?'자리를 비워서':'그만둬서',rn=s.id===1?'대표원장':ROLE[s.role].n;
+  return (lost.length>1?s.name+' 외 '+(lost.length-1)+'명이 '+why:rn+' '+s.name+ju(s.name,'이','가')+' '+why)+' 진료력이 내려갔어요 · 직원을 채우면 돌아와요'}
 function scDownSnd(){if(typeof ac==='undefined'||!ac||!snd.on||ac.state!=='running')return;const t=ac.currentTime;tone(55,t,.08,'square',.045,sfxG);tone(50,t+.08,.18,'square',.045,sfxG)}
 function scFx(d){const e=$('scfx');if(e)e.innerHTML=`<span class="scf ${d>0?'up':'dn'}"><i></i>${d>0?'+':'−'}${Math.abs(d).toLocaleString('ko-KR')}</span>`}
 function scStamp(i){const e=$('scst');if(e)e.innerHTML=`<div class="scs"><img class="f0" src="${SCP}slam0.png" alt=""><img class="f1" src="${SCP}slam1.png" alt=""><img class="f2" src="${SCP}slam2.png" alt=""><img class="st" src="${SCP}stamp${i+1}.png" alt=""><b>진료력 ${scMileN(i)} 돌파!</b></div>`}
@@ -64,7 +64,7 @@ function scoreHud(){const e=$('score');if(!e)return;const now=Date.now();
   const ic=$('scico');if(ic){const s=SCP+(now-scShk<SCORE.shake&&Math.floor((now-scShk)/125)%2===0?'shield_tilt':'shield')+'.png';if(ic.dataset.s!==s){ic.dataset.s=s;ic.src=s}}}
 // ── 상세 창
 function scoreHTML(){const p=scParts(),v=clinicScore(),mx=Math.max(p.staff,p.chair,1e-9),weak=p.staff<=p.chair?'staff':'chair',L=(S.dayLog||[]).filter(r=>r.n>0).length;
-  const row=(k,ic,n,val,w)=>`<div style="display:flex;align-items:center;gap:6px;margin:6px 0"><img src="${SCP}grp_${ic}.png" width="16" height="16" alt="" style="image-rendering:pixelated"><span style="width:62px">${n}</span><span style="flex:1;height:10px;background:#dfe7e5;border:1px solid #061d1b"><span style="display:block;height:100%;width:${Math.max(2,Math.min(100,w*100)).toFixed(0)}%;background:${k===weak?'#f0a030':'#3fae8f'}"></span></span><b style="width:52px;text-align:right">${val}</b></div>${k===weak?'<p class="muted" style="margin:-4px 0 4px 22px">여기를 키우면 가장 많이 올라요</p>':''}`;
+  const row=(k,ic,n,val,w)=>`<div style="display:flex;align-items:center;gap:6px;margin:6px 0"><img src="${SCP}grp_${ic}.png" width="16" height="16" alt="" style="image-rendering:pixelated"><span style="width:62px">${n}</span><span style="flex:1;height:10px;background:var(--dk-line2,#dfe7e5);border:1px solid var(--dk-line,#061d1b)"><span style="display:block;height:100%;width:${Math.max(2,Math.min(100,w*100)).toFixed(0)}%;background:${k===weak?'#f0a030':'#3fae8f'}"></span></span><b style="width:52px;text-align:right">${val}</b></div>${k===weak?'<p class="muted" style="margin:-4px 0 4px 22px">여기를 키우면 가장 많이 올라요</p>':''}`;
   const per=L>=SCORE.logMin&&v>0?'1점 ≈ 하루 수입 약 '+(Math.round(avgDay()/v/SCORE.pt)*SCORE.pt).toLocaleString('ko-KR')+'원':'며칠 더 운영하면 1점당 하루 수입이 보여요';
   const st=(S.scoreMile||0)>0?`<div style="display:flex;justify-content:center;gap:4px;flex-wrap:wrap">${SCORE.mile.slice(0,S.scoreMile).map((x,i)=>`<img src="${SCP}stamp${i+1}.png" width="48" height="48" alt="${scMileN(i)} 돌파" style="image-rendering:pixelated">`).join('')}</div>`:'';
   return `<h2><img src="${SCP}shield.png" width="16" height="16" alt="" style="image-rendering:pixelated;vertical-align:middle"> 진료력 ${v.toLocaleString('ko-KR')}</h2><p class="muted">직원과 체어는 서로 모자란 쪽에 막혀요. 평판·공부는 배수로 곱해요.</p>

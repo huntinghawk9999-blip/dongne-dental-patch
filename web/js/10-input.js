@@ -18,7 +18,7 @@ cv.addEventListener('pointerdown',e=>{
   if(q){drag={id:q.id,x:p.x,y:p.y,sx:p.x,sy:p.y,moved:false};cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);return}
   const h=hit(p);
   // 20판(원장님 지시): 진료실 화면에서 네임드 직원(그 체어 담당)을 누르면 일러스트 창
-  if(!S.tut&&!sel&&h&&h.zone==='cell'){if(typeof spkTap==='function'&&spkTap(h.ri,h.ci))return;if(!t2Blk()&&chairTap(h.ri,h.ci))return;const c=(S.rooms[h.ri].ch||[])[h.ci],nm=c&&c.who&&(S.staff.find(x=>x.id===c.who)||{}).nm;if(nm){act('nmpic:'+nm);return}}
+  if(!S.tut&&!sel&&h&&h.zone==='cell'){if(typeof spkTap==='function'&&spkTap(h.ri,h.ci))return;if(!t2Blk()&&chairTap(h.ri,h.ci)){holdStart(h.ri,h.ci);return}const c=(S.rooms[h.ri].ch||[])[h.ci],nm=c&&c.who&&(S.staff.find(x=>x.id===c.who)||{}).nm;if(nm){act('nmpic:'+nm);return}}
   if(!S.tut&&S.t2&&h&&h.ri===1&&(h.zone==='cell'||h.zone==='head')){
     if(S.t2===1){S.t2=2;sel=null;sfx('buy');save();tutUI();return}
     if((S.t2===2||S.t2==='r2')&&h.zone==='cell'&&h.ci===0){S.t2=0;sel=null;save();tutUI();chairInfo(1,0);toast('체어 성능을 올리면 진료 속도가 빨라져요');return}
@@ -36,4 +36,4 @@ cv.addEventListener('pointerdown',e=>{
 });
 cv.addEventListener('pointermove',e=>{if(!drag)return;const p=lp(e);drag.x=p.x;drag.y=p.y;if(Math.hypot(p.x-drag.sx,p.y-drag.sy)>4)drag.moved=true});
 function endDrag(){if(!drag)return;const d=drag;drag=null;if(!d.moved){const tq=S.queue.find(x=>x.id===d.id);if(tq&&!S.tut&&tq.hard&&!S.rooms.some((r,ri)=>{for(let ci=0;ci<r.n;ci++)if(fits(ri,ci,tq))return true;return false})){sel=null;lockAsk(tq);return}if(tq&&!S.tut&&waitTap(tq)){sel=null;return}sel=sel===d.id?null:d.id;const q=S.queue.find(x=>x.id===sel);if(q&&!S.tut)toast(AGE[ageOf(q)].n+' · '+trName(q)+' 환자예요. 금색 테두리 체어를 눌러 주세요');return}const h=hit(d);if(h&&(h.zone==='cell'||h.zone==='head'))tryAssign(d.id,h.ri,h.zone==='cell'?h.ci:null)}
-cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',()=>{drag=null});
+cv.addEventListener('pointerup',()=>{holdEnd();endDrag()});cv.addEventListener('pointercancel',()=>{holdEnd();drag=null});cv.addEventListener('pointerleave',()=>holdEnd());

@@ -23,7 +23,7 @@ function audioStart(){
   if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;try{ac=new A()}catch(e){return}
     master=ac.createGain();master.gain.value=.6;master.connect(ac.destination);
     musicG=ac.createGain();musicG.gain.value=snd.bgm?MVOL:0;musicG.connect(master);
-    sfxG=ac.createGain();sfxG.gain.value=.5;sfxG.connect(master);sndBuf(SIGN_SFX)}// 간판 효과음은 미리 받아 둬요
+    sfxG=ac.createGain();sfxG.gain.value=.5;sfxG.connect(master);sndApply();sndBuf(SIGN_SFX)}// 간판 효과음은 미리 받아 둬요
   if(ac.state==='suspended')ac.resume();
   if(!bgmT)bgmT=setInterval(bgmSync,500);bgmSync();
 }
@@ -32,6 +32,9 @@ const SIGN_SFX='assets/v2/sound/sign_on.mp3';
 function sfxFile(url,fb,vol){if(!ac||!snd.on||ac.state!=='running')return '';const b=SBUF[url];
   if(b){try{const s=ac.createBufferSource();s.buffer=b;if(vol&&vol!==1){const g=ac.createGain();g.gain.value=vol;s.connect(g);g.connect(sfxG)}else s.connect(sfxG);s.start();return 'file'}catch(e){}}
   if(fb){sfx(fb);return fb}return ''}
+// 26.0.0 설정: 배경음·효과음 켜기와 크기(0~100, 기본 100)
+function sndApply(){if(musicG)musicG.gain.value=snd.bgm?MVOL*(snd.bv==null?100:snd.bv)/100:0;if(sfxG)sfxG.gain.value=snd.sfx!==false?.5*(snd.sv==null?100:snd.sv)/100:0}
+function sndVol(k,v){snd[k]=Math.max(0,Math.min(100,+v||0));sndSave();sndApply()}
 function setSound(on){snd.on=on;sndSave();if(on){audioStart();if(ac)ac.resume()}else if(ac)ac.suspend()}
 const SFX={tap:[[84,.04],[88,.05]],coin:[[83,.06],[88,.16]],buy:[[76,.04],[79,.06]],up:[[72,.07],[76,.07],[79,.07],[84,.16]],alert:[[81,.09],[77,.09],[81,.09],[77,.09]],miss:[[67,.1],[62,.18]],no:[[50,.1]],ding:[[88,.05],[93,.2]],tick:[[96,.03]],chime:[[84,.05],[88,.05],[91,.12]],knock:[[55,.04],[0,.04],[55,.04]],whoosh:[[72,.04],[78,.03],[84,.05]]};// 22판 3단계: 손맛 소리 4개(tick은 작게, 연타해도 음높이 그대로)
 const sfxLast={};

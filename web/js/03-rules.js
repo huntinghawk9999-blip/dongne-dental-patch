@@ -68,7 +68,7 @@ function next(ri,ci){
   }
 }
 // 수납 한 명 끝: 돈·평판·진료 수
-function paid(x,ri,ci){sfx('coin');S.money+=x.fee;S.earned=(S.earned||0)+x.fee;S.served++;if(x.p)rxGive(x.p);// 25.0.0 평판 경험치
+function paid(x,ri,ci){sfx('coin');S.money+=x.fee;S.earned=(S.earned||0)+x.fee;S.served++;if(x.p){rxGive(x.p);qTx(x.p)}// 25.0.0 평판 경험치
   const c=ri!=null?cell(ri,ci):null;fx.push({x:c?c.x+c.w/2:I(83),y:c?c.y+12:Y.wait,s:x.fee?'+'+fmt(x.fee):'무료',t:0})}
 // 9판부터 진행 바는 저절로 차요. 예전 시험 코드가 부르는 이름만 남겨 둠
 function tapStep(){return false}

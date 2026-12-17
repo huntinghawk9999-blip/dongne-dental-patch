@@ -25,13 +25,14 @@ function adCheck(){if(!adEnd)return;const left=adEnd-Date.now(),e=$('adsec');if(
 const spdHTML=()=>`<h2>속도 2배</h2><p>진료·환자 도착이 2배로 빨라져요. 하루·월급은 실제 시간 그대로예요.</p>${S.noAds?'<p>광고 제거를 샀어요. 언제든 무한으로 쓸 수 있어요.</p>':(S.boost||0)>Date.now()?'<p>남은 시간 '+mmss(S.boost-Date.now())+'</p>':''}
 <div class="row">${fastOK()?B('spdset',fastOn()?'1배로 돌리기':'2배로 켜기'):''}${S.noAds?'':B('adwatch','광고 보고 '+BOOST.min+'분 더','시제품: 모의 광고')+B('gemspd','2배속 '+GEM.spdMin+'분',gemP(GEM.spd),false,gemCls(GEM.spd))+B('adbuy','광고 제거 구입','무한 2배속 · 모의 구입')}${B('mclose','닫기','','','ghost')}</div>`;
 let last=performance.now(),saveT=0,sheetT=0;
-function loop(now){
+function loop(now){// 26.0.0 프레임 제한(설정 30/60/무제한, 기본 60)
+  {const fl=S&&S.fps!=null?S.fps:60;if(fl&&last&&now-last<1000/fl-2){requestAnimationFrame(loop);return}}
   // 22.0.0 QA: 한 판에서 오류가 나도 다음 판은 계속 돌아요. 오류는 제보 기록에 남기되 같은 오류는 한 번만
   try{
   const gap=now-last;last=now;
   if(gap>30000&&!S.intro)settle(gap);// 22판: 첫 30초 체험에도 시계는 돌아요
   const dt=Math.min(gap/1000,.25);
-  if(!S.intro&&!S.pending){tick(dt*gameX());obTick(dt);tutCheck()}exTick();gemTick();mTick();newsTick();updTick();inTick(now);
+  if(!S.intro&&!S.pending&&!(typeof hitStop!=='undefined'&&Date.now()<hitStop)){tick(dt*gameX());obTick(dt);tutCheck()}exTick();gemTick();mTick();newsTick();updTick();inTick(now);
   adCheck();
   tutUI();
   draw();hud();

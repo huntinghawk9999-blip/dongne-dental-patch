@@ -53,7 +53,7 @@ function dashed(x,y,w,h,c){for(let i=0;i<w;i+=4){R(x+i,y,2,1,c);R(x+i,y+h-1,2,1,
 function roleOn(s){return STEPS[s].role}
 // 16판: 도트 PNG(site/assets). 다 불러오기 전엔 null → 기존 코드 그림을 써요
 const IMG={};
-function img(p){if(typeof Image==='undefined')return null;let o=IMG[p];if(!o){o=IMG[p]=new Image();o.src='assets/'+p+'.png'}return o.complete&&o.naturalWidth?o:null}
+function img(p){if(typeof Image==='undefined')return null;let o=IMG[p];if(!o){o=IMG[p]=new Image();o.src='assets/'+p+'.png'}return o.complete&&o.naturalWidth?(typeof imgDk==='function'?imgDk(p,o):o):null}// 12-17 다크: 인물은 1px 밝은 테(29-theme)
 // 18판(오너 지시): 제미나이 이전 옛 그림(assets 루트 staff_*, patient/, chair_lie/ 등)은 지웠어요. 그림은 v2/·building_v2/만 써요
 // 환자 도트: 한 환자는 네 자세 모두 같은 성별·나이 그림
 const pk=p=>(p.look&&p.look.f?'f':'m')+'_'+(p.age||'young');
@@ -61,21 +61,23 @@ const pk=p=>(p.look&&p.look.f?'f':'m')+'_'+(p.age||'young');
 const WK={},FL=new Map();let WK0=0;
 function flip(im){let c=FL.get(im);if(!c){c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.translate(im.width,0);g.scale(-1,1);g.drawImage(im,0,0);FL.set(im,c)}return c}
 function walkIn(k,p,ms){const n=performance.now();if(!WK0)WK0=n;let w=WK[k];if(!w||w.p!==p)w=WK[k]={p,t:n-WK0<500||rm()?0:n};return w.t?Math.min(1,(n-w.t)/(ms||900)):1}
-/// 18판 건물 배경 374×444도트: 게임 하루 = 09:00~18:00. 12시부터 30분 오후, 18시부터 30분 밤 그림으로 바뀌어요
+/// 18판 건물 배경 374×444도트: 게임 하루 = 09:00~18:00. 12시부터 30분 오후 그림으로 바뀌어요(26.0.0 밤 그림 삭제)
 const BBG={k:'',c:null};
 function bldBG(){
   const am=img('building_v2/am');if(!am)return null;
-  const m=Math.floor(540+dayProg()*540),pm=img('building_v2/pm'),nt=img('building_v2/night'),key=m+'_'+!!pm+!!nt;if(BBG.k===key)return BBG.c;
+  const m=Math.floor(540+dayProg()*540),pm=img('building_v2/pm'),key=m+'_'+!!pm;if(BBG.k===key)return BBG.c;
   const cv=BBG.c||(BBG.c=document.createElement('canvas'));cv.width=374;cv.height=444;const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
   const fa=(a,z)=>Math.min(1,Math.max(0,(m-a)/(z-a)));
-  g.globalAlpha=1;g.drawImage(am,0,0);if(pm&&fa(720,750)>0){g.globalAlpha=fa(720,750);g.drawImage(pm,0,0)}if(nt&&fa(1080,1110)>0){g.globalAlpha=fa(1080,1110);g.drawImage(nt,0,0)}g.globalAlpha=1;
+  g.globalAlpha=1;g.drawImage(am,0,0);if(pm&&fa(720,750)>0){g.globalAlpha=fa(720,750);g.drawImage(pm,0,0)}g.globalAlpha=1;
   BBG.k=key;return cv}
 // 진료 직원 뒷모습(첫 의사(페이원장)는 의사 그림)
 // 24.0.0 원장·직원 도트 3차(v2/char_v3/{id}/front·back·back_t1·back_t2). 직원→그림 id는 여기 한곳. 되돌리려면 CH3ON=false
 // 대표원장(직원 id 1)=director_m/f(S.dir), 네임드=n1~n8, 페이원장=pay(남)·pay_f, 위생사=hyg(여)·hyg_m, 조무사=aide, 코디=coord
 // 12-16 조무사=aide, 페이원장 여=pay_f, 위생사 남=hyg_m 추가. 남녀는 옛 그림처럼 id 홀짝(홀수: 페이 여·위생사 남)
 const CH3ON=true,CH3={doc:o=>o?'pay_f':'pay',hyg:o=>o?'hyg_m':'hyg',aide:()=>'aide',desk:()=>'coord'};
-const ch3Id=s=>!CH3ON||!s?null:s.nm||(s.id===1?'director_'+(S.dir==='f'?'f':'m'):CH3[s.role]?CH3[s.role](s.id%2===1):null);
+const CH3OK=new Set();// 12-17 이름별 그림 자리(STAR2·NAMED art): 파일이 실제로 있는 id만(28-merge ch3Probe가 채워요). 없으면 직군 기본 그림
+const ch3Art=s=>{const a=s.cid&&STAR2[s.cid]?STAR2[s.cid].art:s.nm&&NAMED[s.nm]?NAMED[s.nm].art:null;return a&&CH3OK.has(a)?a:null};
+const ch3Id=s=>!CH3ON||!s?null:ch3Art(s)||(s.nm&&NAMED[s.nm]&&!NAMED[s.nm].art?s.nm:null)||(s.id===1?'director_'+(S.dir==='f'?'f':'m'):CH3[s.role]?CH3[s.role](s.id%2===1):null);
 function bkKey(s){const c=ch3Id(s);if(c)return 'char_v3/'+c+'/back';
   if(s.nm&&s.nm!=='n8')return 'named/staff_back/'+s.nm;const odd=s.id%2===1;if(s.id===1)return 'staff_back/doc_m';
   if(s.role==='doc')return 'staff_back/doc_'+(odd?'f':'m');if(s.role==='hyg')return 'staff_back/hyg_'+(odd?'m':'f');
@@ -146,6 +148,10 @@ function cellArt(ri,ci){
     const bx=I(CHX[ci]+39),top=J(rt+10),h=J(rt+32)-top;R(bx,top,4,h,OL);R(bx+1,top+1,2,h-2,'#2f3a38');
     const fh=Math.round((h-2)*f*2)/2;if(fh>0){R(bx+1,top+h-1-fh,2,fh,'#5fd37a');R(bx+1,top+h-1-fh,1,fh,'#8ff0a4')}}
 
+  // 26.0.0 보스 막대(15초): 체어 위 가로 막대(금색=채운 양, 아래 얇은 줄=남은 시간)
+  if(busy&&ch.p.vboss&&ch.p.vs===1){const b=ch.p.bf||{t:0,f:0,need:1},w=40,bx=I(CHX[ci]+6),by=J(rt+6),fw=Math.min(1,b.f/b.need)*(w-2),tw=Math.max(0,1-b.t/BFIGHT.sec)*(w-2);
+    R(bx,by,w,6,OL);R(bx+1,by+1,w-2,3,'#3a2a2a');if(fw>0){R(bx+1,by+1,fw,3,'#ffcf3a');R(bx+1,by+1,fw,1,'#fff0a0')}R(bx+1,by+4.5,tw,1,'#ff6b5a');
+    txt(Math.round(b.f/b.need*100)+'%',bx+w/2,by-1,9,'#ffe14a','center',w,OL)}
   // 18판 상담 대기 카드가 있는 체어엔 말풍선(누르면 #extra 카드로)
   if(busy&&ch.p.cx&&ch.p.cx.card){const bx=I(CHX[ci]+20),by=J(rt+22)+((T>>4)&1)*.5;box(bx,by,10,7,C.white,{hi:false,sh:false});R(bx+2,by+3,1,1,OL);R(bx+4.5,by+3,1,1,OL);R(bx+7,by+3,1,1,OL)}
   // 20판 반짝 치아(부가 콘텐츠 2단계): 체어 위 반짝이는 별. 누르면 진료 가속+경험치(14-extra.js spkTap)
@@ -203,7 +209,7 @@ function txt(s,x,y,css,col,align,max,stroke){
 const DLB=[];
 function draw(){
   DLB.length=0;b.clearRect(0,0,LW,LH);scene();// 23판 QA: 지도를 줄여 양옆이 빌 때 지난 그림 잔상이 남지 않게
-  ctx.imageSmoothingEnabled=false;ctx.fillStyle=OL;ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(buf,typeof shakeX==='function'?Math.round(shakeX()*K/2):0,0,LW*K,LH*K);// 22판 3단계: ③④ 화면 흔들림(정수 도트)
+  ctx.imageSmoothingEnabled=false;ctx.fillStyle=OL;ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(buf,typeof shakeX==='function'?Math.round(shakeX()*K/2):0,0,LW*K,LH*K);if(typeof dkDim==='function')dkDim(ctx,cv.width,cv.height);// 22판 3단계: ③④ 화면 흔들림(정수 도트)
   DLB.forEach(([x,y,l])=>txt(String(l),x,y,8.5,'#fff','center',8,OL));
   if(!deskLv())txt('접수',I(83),J(364),11,C.ink,'center',30,'#fff');
   if(ulOn('fac'))txt('시설',I(24),J(371),10,C.ink,'center',15,'#fff');
@@ -225,7 +231,7 @@ function draw(){
   });
 
   const gy=0,left=DAY-((Date.now()-S.start)%DAY);
-  txt(dateTxt(dayNo())+' · 다음 날까지 '+hm(left),LW/2,gy+6,12,'#fff','center',LW-8);
+  {const fw=typeof foldWide==='function'&&foldWide(),fx=Math.ceil(64*DPR/K);txt(dateTxt(dayNo())+' · 다음 날까지 '+hm(left),fw?fx:LW/2,gy+6,12,'#fff',fw?'left':'center',fw?LW-fx-4:LW-8)}// 12절: 폴드 펼침이면 접힘선 피해 왼쪽(☰ 옆)
   for(let i=fx.length-1;i>=0;i--){const e=fx[i];e.t+=1/60;const a=Math.max(0,1-e.t/1.2);ctx.globalAlpha=a;txt(e.s,e.x,e.y-e.t*12,e.small?12:14,e.small?C.ink:'#8a5a00','center',undefined,e.small?undefined:'#fff');ctx.globalAlpha=1;if(e.t>1.2)fx.splice(i,1)}
   tutText();
   if(BFX)bfxDraw();// 첫 보스 전용 연출(24-bossfx.js, 켜졌을 때만)

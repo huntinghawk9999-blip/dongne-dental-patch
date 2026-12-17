@@ -44,7 +44,7 @@ function vilMark(q,k){const v=vS(),id=k.id,V=VIL[id];q.vil=id;q.vt=0;
   if(k.boss)q.vboss=1;const m=v.met[id]=Math.min(k.boss?VILX.met-1:1e9,(v.met[id]||0)+1);// 25.0.0: 보스 날엔 개과천선(자동 성공) 없음
   if(m>=VILX.met){q.vs=0;q.vw=1;v.reg[id]=1;sfx('up');toast(V.n+ju(V.n,'이','가')+' 개과천선했어요! 이제 단골이에요 · '+V.reg.d);if($('modal').hidden)vilStory(id);return}
   q.vs=1;sfx('alert');if(!(k.boss&&bossIntroTry(id)))vilBanner(k.boss?'보스 빌런!':'빌런 출현!');toast((k.boss?'보스 빌런 등장! ':'빌런 등장! ')+V.n+' · 눌러서 대응해요')}
-const vilHold=q=>!!q&&!!q.vil&&q.vs===1&&(q.vt||0)<VILX.sec;
+const vilHold=q=>!!q&&!!q.vil&&!q.vboss&&q.vs===1&&(q.vt||0)<VILX.sec;// 26.0.0 보스는 카드 없이 바로 체어로
 const vilAll=()=>{const a=S.queue.filter(q=>q.vil);S.rooms.forEach(r=>r.ch.forEach(c=>{if(c.p&&c.p.vil)a.push(c.p)}));return a};
 const vilQ=id=>id==null?null:vilAll().find(q=>(q.id??q.vid)===id)||null;
 const vid=q=>q.id??q.vid;
@@ -55,16 +55,16 @@ function vilSeat(p){if(p.vil!=='v6'||!p.vs)return;S.queue.forEach(q=>{if(q!==p)q
 // 진료비: 성공 ×2, 단골 ×1.5, v1 말썽 중 -30%
 const vilFee=p=>!p||!p.vil?1:p.vreg?VILX.regFee:p.vw?VILX.fee:p.vil==='v1'&&p.vs?1-VILX.cut:1;
 // 카드 확률(상한 95%·하한 20%). 원장: 공부 칸 ×1%p(최대 15) + 의사 상성. 직원: 상성 직군 중 근무 중 최고 스킬, 직군 맞으면 +10%p, 멘탈 ±2%p. 코디: 정치력 ±3%p, 라온(n8) +8%p, 하린(n5) +5%p, 직군 맞으면 +10%p
-function vilOdds(id){const V=VIL[id],X=VILX,bm=bossDay()&&S.wave.boss.ids.includes(id)?bossMod(S.wave.boss.lv,id):0,cl=x=>Math.max(X.min,Math.min(bossDay()?BOSS.cap:X.max,x+bm)),aff=r=>V.job.includes(r)?X.job:0;
+function vilOdds(id){const V=VIL[id],X=VILX,bm=0,cl=x=>Math.max(X.min,Math.min(bossDay()?BOSS.cap:X.max,x+bm)),aff=r=>V.job.includes(r)?X.job:0;
   const boss=cl(X.base.boss+Math.min(.15,.01*(typeof stDone==='function'?stDone():0))+aff('doc'));
   const st=S.staff.filter(s=>act1(s)&&s.role!=='desk'),af=st.filter(s=>V.job.includes(s.role)),pl=af.length?af:st;
   const who=pl.slice().sort((a,b)=>sv(b,'sk')-sv(a,'sk'))[0]||null,dp=deskP();
   return {boss,staff:who?cl(X.base.staff+(af.length?X.job:0)+.02*(sv(who,'mt')-3)):0,desk:dp?cl(X.base.desk+aff('desk')+.03*(sv(dp,'po')-3)+(nmIn(0,'n8')?.08:0)+(S.staff.some(s=>s.nm==='n5'&&act1(s))?.05:0)):0,who,dp}}
 const vilBest=o=>['boss','staff','desk'].sort((a,b)=>o[b]-o[a])[0];
 // 대응 결과. auto: 20초 지나 자동(가장 높은 카드, -10%p)
-function vilDo(q,k,auto){if(!q||q.vs!==1)return null;const o=vilOdds(q.vil);if(auto)k=vilBest(o);let p=o[k]||0;if(!p)return null;if(auto)p=Math.max(0,p-VILX.auto);
+function vilDo(q,k,auto){if(!q||q.vs!==1||q.vboss)return null;/* 26.0.0: 보스는 15초 막대로만 */const o=vilOdds(q.vil);if(auto)k=vilBest(o);let p=o[k]||0;if(!p)return null;if(auto)p=Math.max(0,p-VILX.auto);
   q.vt=VILX.sec;return Math.random()<p?vilWin(q,k,p):vilLose(q,k,p)}
-function vilWin(q,k,p){const v=vS(),id=q.vil;q.vs=0;q.vw=1;let g=0;
+function vilWin(q,k,p){const v=vS(),id=q.vil;qAdd('vil');q.vs=0;q.vw=1;let g=0;
   if((v.gem[id]||0)<VILX.gemN){v.gem[id]=(v.gem[id]||0)+1;g=gemGive(VILX.gem,'빌런 대응: '+VIL[id].n)}
   if(id==='v2')rxAdd(VILX.v2win);feel(3,{snd:'coin'});vilDayMark(id,1);if(q.vboss)bossHit(id,1);return {win:1,k,p,g}}
 // 실패: 말썽은 계속(vs 2), 불이익은 하루 1번 — v2는 대기실 인내심 -2칸, 나머지 -1칸(25.0.0 2차: 나쁜 소문 없음)
@@ -79,12 +79,12 @@ let vOpen=null;
 const vilBusy=()=>!$('sheet').hidden||(!$('modal').hidden&&vOpen==null);
 function vilTick(dt){const v=vS();vilRoll();const n=Date.now(),rd=realDt(dt),bz=vilBusy();
   if(v.at&&n>=v.at){if(!vilOK()||v.sd===dayNo())v.at=0;else if(!bz&&viewOn()&&!S.pending&&!S.queue.some(emgHold)&&S.queue.length<seats()&&vilSpawn())v.at=0}
-  if(!bz)for(const q of vilAll())if(q.vs===1){q.vt=(q.vt||0)+rd;if(q.vt>=VILX.sec)vilAuto(q)}
+  bossFight(rd);if(!bz)for(const q of vilAll())if(q.vs===1&&!q.vboss){q.vt=(q.vt||0)+rd;if(q.vt>=VILX.sec)vilAuto(q)}
   if(vOpen!=null){const q=vilQ(vOpen);if($('modal').hidden||!$('mbox').innerHTML.includes('vxc:')||!q||q.vs!==1){if(!$('modal').hidden&&$('mbox').innerHTML.includes('vxc:'))closeModal();vOpen=null}else{const e=$('vsec');if(e)e.textContent=Math.max(0,Math.ceil(VILX.sec-q.vt))+'초'}}}
 // ── 화면
 const vImg=(p,w,h,st)=>`<img src="assets/v2/${p}.png" width="${w}" height="${h}" alt="" style="width:${w}px;height:${h}px;image-rendering:pixelated;${st||''}">`;
 const vLine=id=>{const V=VIL[id],m=vS().met[id]||1;return V.lines[Math.min(V.lines.length-1,m-1)]};
-function vilOpen(qid){const q=vilQ(qid);if(!q||q.vreg)return false;const v=vS();
+function vilOpen(qid){const q=vilQ(qid);if(!q||q.vreg||q.vboss)return false;const v=vS();
   if(q.vs===2)return false;
   if(q.vs!==1)return false;
   const id=q.vil,V=VIL[id],o=vilOdds(id),job=V.job.map(r=>r==='doc'?'의사':ROLE[r].n).join('·');
@@ -104,6 +104,6 @@ function vilStory(id){const V=VIL[id];modal(`<h2>개과천선 · ${V.n}</h2><div
 function vilBook(){const v=vS();modal(`<h2>빌런 수첩 ${hq('vil')}</h2><p class="muted">만날 때마다 도장 1개, ${VILX.met}개면 개과천선해서 단골이 돼요.</p>`+Object.keys(VIL).filter(id=>vilArtOK(id)||v.met[id]).map(id=>{const V=VIL[id],m=Math.min(VILX.met,v.met[id]||0),r=v.reg[id];
   return `<div class="card vbook">${m?vImg(VILART.port(id,r),72,72):'<div class="vq">?</div>'}<div><h3>${m?V.n:'???'}</h3><p class="vst">${'●'.repeat(m)+'○'.repeat(VILX.met-m)}</p><p class="muted">${r?'단골: '+V.reg.d:m?V.d:'평판 Lv'+(BOSSL.find(b=>bossIds(b).includes(id))||'')+' 보스 웨이브에 처음 와요'}</p></div></div>`}).join('')+`<div class="row">${B('mclose','닫기')}</div>`)}
 function vilAct(k,v){if(k==='vxbook')return vilBook();
-  if(k==='vxc'){const q=vilQ(vOpen);vOpen=null;if(!q)return closeModal();if(q.vboss&&bossDay())S.wave.boss.man=1;const r=vilDo(q,v);if(!r)return closeModal();bossFxRes(q,v,r,()=>vilRes(q,r,0));save()}}
+  if(k==='vxc'){const q=vilQ(vOpen);vOpen=null;if(!q)return closeModal();const r=vilDo(q,v);if(!r)return closeModal();bossFxRes(q,v,r,()=>vilRes(q,r,0));save()}}
 // 대기 줄 표시: 말썽 중 번개 말풍선 + 빌런 아이콘(그림 원래 크기)
 function vilDraw(q,x){if(!q.vil||q.vreg)return;const ph=(T>>3)&1;if(q.vs===1)putM(V2(VILART.bolt),x-4,J(310)-ph);if(q.vs)putM(V2(VILART.icon(q.vil)),x+4,J(310))}

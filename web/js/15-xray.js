@@ -63,7 +63,7 @@ function xrStart(){
     if(r3)tiles.forEach(t=>{t.rot=Math.random()<.45?1+((Math.random()*3)|0):0});
     if(!tiles.every((t,i)=>t.id===i&&t.rot===0))break;
   }
-  xrSt={kind,cols,rows,rotOn:r3,tiles,sel:-1,phase:1,left:XRAY.time,h:null,ans:[],found:[],chances:0,stars:0,done:0,sid:0,pay:0,xp:0,stage:0};
+  xrSt={kind,cols,rows,rotOn:r3,tiles,sel:-1,phase:1,left:XRAY.time+(typeof s2L==='function'?S2FX.joma*s2L('joma').length:0),h:null,ans:[],found:[],chances:0,stars:0,done:0,sid:0,pay:0,xp:0,stage:0};
   xrLoadAns();
   ['lightbox.png','cell.png','rotate.png','stamp.png','ring.png','star.png','pano_'+kind+'.png'].forEach(f=>xrLoadImg(f,()=>xrDraw()));
   xrRenderModal();

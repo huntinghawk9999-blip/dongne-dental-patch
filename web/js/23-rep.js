@@ -26,8 +26,8 @@ const jobTxt=V=>V.job.map(r=>r==='doc'?'의사':r==='desk'?'코디':ROLE[r].n).j
 const num=x=>Math.floor(x).toLocaleString('ko-KR');
 // ── 평판 경험치
 const tierAt=l=>{let t=0;TIERS.forEach((v,i)=>{if(l>=v)t=i});return t};
-function rxOf(p){let x=0;for(const t of trsOf(p)){const dl=(p.dl&&p.dl[t])||1;x+=RX.t[TR[t].tier]*(1+Math.min(RX.dlMax,RX.dl*Math.max(0,dl-1)))}
-  return x*(p.type==='emg'?RX.emg:1)*(p.vreg?RX.reg:p.vw?RX.vil:1)*(1+vilReg().rep)}
+function rxOf(p){let x=0;const pr=promoOn(),px=pr&&PROMO[pr.k].rx||1;for(const t of trsOf(p)){const dl=(p.dl&&p.dl[t])||1;x+=RX.t[TR[t].tier]*(1+Math.min(RX.dlMax,RX.dl*Math.max(0,dl-1)))}
+  return x*(p.type==='emg'?RX.emg:1)*(p.vreg?RX.reg:p.vw?RX.vil:1)*(1+vilReg().rep)*px}
 // 오프라인 한 명 평균(지금 평판의 단계 비율 × 치료 개수)
 const rxAvg=()=>{const sh=tierShare(),m=MULTI.max(tier()),e=1+(m>=2?MULTI.chance:0)+(m>=3?MULTI.chance**2:0);let x=0;sh.forEach((v,i)=>{x+=v/100*RX.t[i+1]});return x*e};
 function rxAdd(n){if(!(n>0))return 0;const l0=rlv(),cap=rxCap();S.rx=S.rx||0;
@@ -37,17 +37,15 @@ function rxGive(p){const n=rxOf(p),w=S.wave;if(w&&w.d===dayNo()){w.done++;w.rx+=
 function rxUp(l0,l1){feel(4,{snd:'up'});roomAuto();if(l1>=25&&typeof tip==='function')tip('rep5');const m0=MULTI.max(tierAt(l0)),m1=MULTI.max(tierAt(l1)),b=bossNow();
   toast(b===l1?'평판 Lv '+l1+'! 보스 웨이브가 기다려요 · 위 바의 「보스 도전」':m1>m0?`평판 Lv ${l1} · 이제 치료 ${m1}개 받는 환자도 와요`:'평판 레벨 업! 이제 Lv '+l1+ju(l1,'이에요','예요'))}
 // HUD 한 줄: 다음 Lv까지 %, 보스에 막혀 있으면 쌓인 경험치
-function rxHud(){const l=rlv(),x=S.rx||0;if(bossDay())return '보스 웨이브';if(bossNow())return (bS().try?'내일 보스':'보스 도전!')+(S.rxBank>=1?' +'+num(S.rxBank):'');if(XPREP[l]==null)return '최고 레벨';
+function rxHud(){const l=rlv(),x=S.rx||0;if(bossDay())return '보스!';if(bossNow())return '보스'+(S.rxBank>=1?' +'+num(S.rxBank):'');if(XPREP[l]==null)return '최고 레벨';
   return Math.floor((x-XPREP[l-1])/(XPREP[l]-XPREP[l-1])*100)+'%'}
 // ── 웨이브(하루)
-const waveBar=()=>(S.ng||0)>=NG.length;// 튜토리얼 목표(NG) 10개를 마친 뒤부터 금이빨 평가
+const waveBar=()=>(S.ng||0)>=10||!!(S.rooms[1]&&S.rooms[1].open)&&clinicScore()>=10000;// 옛 튜토리얼 목표(NG) 10개를 마친 때와 같게: 진료실 2 + 진료력 1만부터 금이빨 평가
 const waveOn=()=>!obOn()&&!S.intro&&!tutOn();
 // 오늘 처리량 추정(남은 하루만큼): 받을 수 있는 수와 올 수 중 작은 쪽
 function waveEst(){const c=capRate()||0,a=1/arrival();return Math.max(1,Math.min(c,a)*DAY/1000*BOOST.base*(1-dayProg()))}
-function waveStart(d){const b=bS();if(b.try&&b.try<d)b.try=0;// 못 본 보스 날은 버튼으로 다시
+function waveStart(d){
   const w=S.wave={d,life:WAVE.life,est:1,goal:1,done:0,rx:0,ev:0,vl:{},vw:{},qf:0,on:waveBar()&&waveOn()?1:0};
-  const bl=bossNow();if(b.try===d&&bl&&waveOn()){const ids=bossIds(bl),pl=bossPlan(ids);w.boss={lv:bl,ids,pl,sp:pl.map(()=>0),h:{},man:0,ok:0};ids.forEach(id=>{w.boss.h[id]={n:0,w:0}});b.n=(b.n||0)+1;
-    if(viewOn()){sfx('alert');toast('보스 웨이브! 오늘 '+ids.map(nShort).join('·')+ju(nShort(ids[ids.length-1]),'이','가')+' 와요'+(bl===BOSSL[0]?' · 빌런을 눌러 카드를 직접 고르면 더 잘 막아요':''))}}
   const e=waveEst();w.est=Math.max(1,Math.round(e*WAVE.s3full));w.goal=Math.max(1,Math.round(e*WAVE.goal));
   if(w.on){const sg=stageOf(rlv());S.wsn=S.wsn||{};S.wsn[sg]=(S.wsn[sg]||0)+1;w.n=S.wsn[sg]}
   if(typeof exS==='function'){const x=exS();if(x.day===d){const g=(x.goals||[]).find(g=>g.k==='serve');if(g&&!g.got&&w.on){g.n=w.goal;g.w=1}}}}
@@ -60,30 +58,50 @@ function lifeCut(n){const w=S.wave;if(!w||w.d!==dayNo()||!waveOn())return 0;cons
 function vilDayMark(id,win){const w=S.wave;if(!w||w.d!==dayNo())return;w.vl=w.vl||{};w.vw=w.vw||{};(win?w.vw:w.vl)[id]=1}
 const waveVF=w=>Object.keys(w.vl||{}).some(id=>!(w.vw||{})[id])||!!w.vf;
 function waveTick(dt){const w=S.wave;if((S.rxNote||S.rxMigN)&&!S.intro&&!obOn()){const m=S.rxMigN;S.rxNote=0;S.rxMigN=0;toast((m?'평판 보스 '+m+'개는 이미 넘은 것으로 했어요 · ':'')+'평판은 이제 치료로 올라요 · 치료를 끝낼 때마다 평판 경험치가 쌓여요')}
-  if(!w||w.d!==dayNo())return;if(S.queue.length>=seats())w.qf+=dt;bossTick()}
+  bossTick();if(!w||w.d!==dayNo())return;if(S.queue.length>=seats())w.qf+=dt}
 // 하루 끝(daySettle): 치과 행사 보너스, 보스 실패 안내·다음 날 재도전, 금이빨 평가·상자
 function waveEnd(r){const w=S.wave;if(!w)return;S.wave=null;
   if(w.ev){const b=Math.round(w.rx*EVENT_RX.x);if(b>0){rxAdd(b);r.evRx=b}}
-  if(w.boss){if(w.boss.ok)r.bossOk=w.boss.lv;else{r.bossLv=w.boss.lv;r.bossWhy=bossWhy(w);if(r.n===1&&bossNow()===w.boss.lv){bS().try=r.to+1;r.bossRetry=1}}}
   if(!w.on)return;const vf=waveVF(w);
   const g1=w.done>=w.goal,g2=g1&&w.life>=WAVE.s2,g3=g2&&w.done>=w.est&&w.life>=WAVE.s3&&!vf,st=g3?3:g2?2:g1?1:0;
   r.w={st,done:w.done,goal:w.goal,est:w.est,life:w.life,vf:vf?1:0};S.wst=(S.wst||0)+st;
   while((S.wbox||0)<Math.floor(S.wst/WAVE.box)){S.wbox=(S.wbox||0)+1;const g=bossClr(WAVE.gem2At)?WAVE.gem2:WAVE.gem;r.box=(r.box||0)+gemGive(g,'금이빨 상자')}
   const sg=stageOf(rlv());S.wsg=S.wsg||{};S.wsg[sg]=(S.wsg[sg]||0)+st;WAVE.stage.forEach(([n,g],i)=>{if(S.wsg[sg]>=n){const x=gemGive(g,'스테이지 '+sg+' 금이빨 '+n+'개','wsg'+sg+'_'+i);if(x)r.box=(r.box||0)+x}})}
-// ── 보스 웨이브
-const bossDay=()=>!!(S.wave&&S.wave.boss&&S.wave.d===dayNo());
-const bossArr=()=>bossDay()?(bossKind(S.wave.boss.lv)==='s'?BOSS.arr:BOSS.bigArr):1;
-const bossCame=()=>bossDay()&&S.wave.boss.sp.some(x=>x>0);// 오늘 보스 빌런이 이미 한 명이라도 왔나
-// 시각표대로 데려오기. 한 칸은 같은 빌런의 다음 칸(없으면 하루 95%)까지 기다려요. 이미 막은 빌런은 다시 안 와요
-function bossTick(){if(!bossDay()||S.wave.boss.ok)return;const B=S.wave.boss,f=dayProg();
-  for(let i=0;i<B.pl.length;i++){if(B.sp[i])continue;const [t,id]=B.pl[i],nx=B.pl.find((p,j)=>j>i&&p[1]===id),end=nx?nx[0]:.95;
-    if(B.h[id].w>=BOSS.need){B.sp[i]=-2;continue}
-    if(f>=end){B.sp[i]=-1;continue}// 화면을 안 본 사이 지나간 시각은 놓침(실패 안내 '늦게 시작')
-    if(f<t)return;if(!viewOn()||S.pending)return;
-    if(S.queue.length>=seats()){const k=S.queue.map(q=>!q.vil&&q.type!=='emg').lastIndexOf(true);if(k<0)return;S.queue.splice(k,1)}// 대기실이 꽉 차도 보스는 와요(맨 뒤 일반 손님은 손해 없이 다음에)
-    if(vilSpawn({id,boss:1})){B.sp[i]=1;B.h[id].n++}return}}
-function bossHit(id,win){if(!bossDay())return;const B=S.wave.boss;if(!B.h[id]||B.ok)return;if(win)B.h[id].w++;if(B.ids.every(x=>B.h[x].w>=BOSS.need))bossWin()}
-function bossWin(){const B=S.wave.boss,b=bS(),lv=B.lv,k=bossKind(lv),X=BOSS.big[lv]||{};B.ok=1;if(!b.clr.includes(lv))b.clr.push(lv);{const m=b.met||(b.met=vilMetB());for(const id of B.ids)if(!m.includes(id))m.push(id)}b.try=0;
+// ── 보스 (26.0.0, docs/v26-overhaul-plan.md 3·4·11절)
+// 보스 레벨에 닿으면 바로 등장(버튼·하루 기다림 없음). 오프라인 정산 중(S.pending)·화면을 안 볼 때는 안 와요.
+// 보스 빌런이 체어에 앉으면 15초 막대: 연타 1번 +1%, 담당 직원 진료력(sk·그 질환 진료스킬)으로 15초에 20~50%. 다 채우면 그 빌런 막음.
+// 못 채우면 불이익 없이 빌런이 돌아가고 30초 뒤 다시 와요. 같은 빌런 반복은 필요량 +10%(최대 +30%), 큰 보스 +15%. 여러 명이면 한 명씩 차례로.
+// 저장: S.bz={lv,ids,i(지금 차례),at(다음에 올 수 있는 시각),ok}
+const BFIGHT={sec:15,tap:.012,pow:[.2,.5],retry:30,rep:.05,repMax:.15,big:.1};
+const bossDay=()=>!!(S.bz&&!S.bz.ok&&S.bz.lv===bossNow());// 보스 진행 중(옛 이름 그대로)
+const bossArr=()=>bossDay()?(bossKind(S.bz.lv)==='s'?BOSS.arr:BOSS.bigArr):1;
+const bossCame=()=>bossDay()&&vilAll().some(q=>q.vboss&&q.vs===1);
+function bossNeed(lv,id){const ix=bossIds(lv).indexOf(id),p=ix>=0&&(BOSS.vil[lv]||[])[ix]||id;let n=0;for(const b of BOSSL){if(b>=lv)break;if((BOSS.vil[b]||[]).includes(p))n++}
+  return 1+Math.min(BFIGHT.repMax,BFIGHT.rep*n)+(bossKind(lv)!=='s'?BFIGHT.big:0)}
+// 담당 직원 진료력: 15초 동안 막대 20~50%. 스킬(sk 1~5)과 그 질환 진료스킬 등급(tk 0~5)을 반씩
+function bossPow(c,p){const s=c&&c.who&&S.staff.find(x=>x.id===c.who);if(!s)return BFIGHT.pow[0];const t=VIL[p.vil]&&VIL[p.vil].tr||p.tr,a=(sv(s,'sk')-1)/4,b=Math.min(5,(s.tk&&s.tk[t])||0)/5;
+  return BFIGHT.pow[0]+(BFIGHT.pow[1]-BFIGHT.pow[0])*Math.max(0,Math.min(1,a*.5+b*.5))}
+function bossTick(){const l=bossNow();if(!l){if(S.bz&&!S.bz.ok)S.bz=null;return}
+  if(!S.bz||S.bz.lv!==l){if(!waveOn()||!viewOn()||S.pending)return;const ids=bossIds(l);S.bz={lv:l,ids,i:0,at:0,ok:0};bS().n=(bS().n||0)+1;sfx('alert');toast('보스 등장! '+ids.map(nShort).join('·')+' · 체어에 앉으면 15초 안에 막대를 채워요');save()}
+  const z=S.bz;if(z.ok||!viewOn()||S.pending||Date.now()<z.at||bossCame())return;
+  const id=z.ids[z.i];if(!id)return;
+  if(S.queue.length>=seats()){const k=S.queue.map(q=>!q.vil&&q.type!=='emg').lastIndexOf(true);if(k<0)return;S.queue.splice(k,1)}// 대기실이 꽉 차도 보스는 와요
+  vilSpawn({id,boss:1})}
+// 매 틱(vilTick): 체어에 앉은 보스 빌런 막대
+function bossFight(rd){if(!bossDay())return;const z=S.bz;
+  S.rooms.forEach((r,ri)=>r.ch.forEach((c,ci)=>{const p=c.p;if(!p||!p.vboss||p.vs!==1||ci>=r.n||c.walk>0)return;
+    const f=p.bf||(p.bf={t:0,f:0,need:bossNeed(z.lv,p.vil)});f.t+=rd;f.f+=bossPow(c,p)/BFIGHT.sec*rd;
+    if(f.f>=f.need)return bossBeat(p);
+    if(f.t>=BFIGHT.sec){(z.fl=z.fl||{})[p.vil]=1;BSTAT.fail++;c.p=null;c.s=0;c.t=0;c.u=0;c.wait=0;c.who=null;c.carry=0;z.at=Date.now()+BFIGHT.retry*1000;sfx('miss');toast(nShort(p.vil)+ju(nShort(p.vil),'이','가')+' 버티고 돌아갔어요 · '+BFIGHT.retry+'초 뒤 다시 와요');save()}}))}
+// 연타(chairTap): 막대 +1%
+function bossTap(p){if(!p||!p.vboss||p.vs!==1||!bossDay())return false;const f=p.bf||(p.bf={t:0,f:0,need:bossNeed(S.bz.lv,p.vil)});f.f+=BFIGHT.tap;if(f.f>=f.need)bossBeat(p);return true}
+const BSTAT={win:0,first:0,fail:0,left:0};// 26.0.0: 보스 막대 통계(저장 안 함, 봇·시험용)
+function bossBeat(p){const v=vS(),id=p.vil;qAdd('vil');{const f0=p.bf;BSTAT.win++;if(f0)BSTAT.left+=Math.max(0,BFIGHT.sec-f0.t);if(!(S.bz&&S.bz.fl&&S.bz.fl[id]))BSTAT.first++}p.vs=0;p.vw=1;p.bf=null;
+  if((v.gem[id]||0)<VILX.gemN){v.gem[id]=(v.gem[id]||0)+1;gemGive(VILX.gem,'빌런 대응: '+VIL[id].n)}
+  feel(4,{snd:'coin'});vilDayMark(id,1);
+  const go=()=>bossHit(id,1);if(typeof bossFxOK==='function'&&bossFxOK(id))bossKO(p,go);else go()}
+function bossHit(id,win){if(!bossDay()||!win)return;const z=S.bz;if(z.ids[z.i]!==id)return;z.i++;z.at=0;if(z.i>=z.ids.length)bossWin();else save()}
+function bossWin(){const B=S.bz,b=bS(),lv=B.lv,k=bossKind(lv),X=BOSS.big[lv]||{};B.ok=1;if(!b.clr.includes(lv))b.clr.push(lv);{const m=b.met||(b.met=vilMetB());for(const id of B.ids)if(!m.includes(id))m.push(id)}b.try=0;
   const g=gemGive(BOSS.gem[k],'보스 웨이브 Lv'+lv+' 첫 클리어','boss'+lv),bk=S.rxBank||0;S.rxBank=0;rxAdd(bk);if(X.room)roomAuto();
   const fin=()=>{feel(4,{snd:'up'});toast('보스 클리어! '+B.ids.map(nShort).join('·')+ju(nShort(B.ids[B.ids.length-1]),'을','를')+' 막았어요'+(g?' · 보석 +'+g:'')+(bk>=1?' · 쌓인 경험치 +'+num(bk):''))};
   if(typeof bossCutPlay==='function')bossCutPlay(lv,fin);else fin();// 클리어 컷(BOSSCUT) 있으면 컷 1.5초 → 토스트
@@ -117,10 +135,9 @@ const bossName=lv=>bossKind(lv)==='last'?'마지막 보스':bossKind(lv)==='big'
 // 웨이브 바 모드: 'boss'(보스 도전·예약·보스 날) / 'wave' / ''(튜토리얼 목표 표시)
 function waveMode(){if(obOn()||S.intro)return '';if(bossNow()||bossDay())return 'boss';return waveBar()&&S.wave&&S.wave.on&&S.wave.d===dayNo()?'wave':''}
 function waveHTML(){const w=S.wave,m=waveMode();
-  if(m==='boss'){const lv=bossDay()?w.boss.lv:bossNow(),ids=bossIds(lv),b=bS(),bk=S.rxBank>=1?' · 쌓인 경험치 +'+num(S.rxBank):'';
-    if(bossDay()){const B=w.boss;return `<b class="wbB">${bossName(B.lv)} 웨이브</b> ${B.ids.map(id=>nShort(id)+(B.h[id].w?' 막음':' 등장 '+B.h[id].n)).join(' · ')} ${lifeCells(w.life)}`}
-    if(b.try)return `<b class="wbB">내일 ${bossName(lv)} 웨이브</b> 평판 Lv${lv} · ${ids.map(nShort).join('·')}${bk}`;
-    return `<span class="wbtn">${bossName(lv)} 도전 ▶</span> 평판 Lv${lv} · ${ids.map(nShort).join('·')}${bk}`}
+  if(m==='boss'){const lv=bossNow(),ids=bossIds(lv),b=bS(),bk=S.rxBank>=1?' · 쌓인 경험치 +'+num(S.rxBank):'';
+    if(bossDay()){const z=S.bz;return `<b class="wbB">${bossName(z.lv)}</b> ${z.ids.map((id,i)=>nShort(id)+(i<z.i?' 막음':i===z.i?' 차례':'')).join(' · ')}${z.at>Date.now()?' · '+Math.ceil((z.at-Date.now())/1000)+'초 뒤 다시':''}`}
+    return `<span class="wbtn">${bossName(lv)} 정보 ▶</span> 평판 Lv${lv} · ${ids.map(nShort).join('·')}${bk}`}
   if(m!=='wave')return '';const l=rlv(),nb=bossNext(),pb=nb?nb-BOSS.lv:0,x0=pb?XPREP[pb-1]:0;
   const p=nb?Math.min(99,Math.floor(((S.rx||0)-x0)/(XPREP[nb-1]-x0)*100)):XPREP[l]!=null?Math.floor(((S.rx||0)-XPREP[l-1])/(XPREP[l]-XPREP[l-1])*100):100;
   return `웨이브 ${w.n||1} · 치료 ${w.done}/${w.goal} ${lifeCells(w.life)} ${nb?'보스까지 '+p+'%':XPREP[l]!=null?'다음 Lv '+p+'%':'최고 Lv'}`}
@@ -133,23 +150,19 @@ const waveRow=r=>{if(!r.w)return '';const w=r.w,left=WAVE.box-(S.wst||0)%WAVE.bo
 function repSec(){const l=rlv(),x=S.rx||0,a=XPREP[l-1],nx=XPREP[l],bl=bossNow(),b=bS(),c=rxEvCost();
   const p=nx!=null?Math.min(100,(x-a)/(nx-a)*100):100;
   return `${stageSign(l)}<div class="kv"><span>평판 Lv ${l} <small class="muted">/ ${XPREP.length} · 보스 ${b.clr.length}/${BOSSL.length}</small></span><b>${nx!=null?num(x-a)+' / '+num(nx-a):'최고 레벨'}</b></div><div class="pb"><span style="width:${bl?100:p}%"></span></div>
-${bl?`<div class="warn">${bossName(bl)} 웨이브 Lv${bl}를 깨야 다음 레벨로 가요${S.rxBank>=1?' · 쌓인 경험치 +'+num(S.rxBank)+'(깨는 순간 한 번에)':''}</div>${B('boss',b.try?'내일 보스 웨이브 보기':'보스 도전',bossIds(bl).map(nShort).join('·'))}`:''}
+${bl?`<div class="warn">${bossName(bl)} Lv${bl}를 깨야 다음 레벨로 가요${S.rxBank>=1?' · 쌓인 경험치 +'+num(S.rxBank)+'(깨는 순간 한 번에)':''}</div>${B('boss','보스 정보',bossIds(bl).map(nShort).join('·'))}`:''}
 ${B('rxev','치과 행사 열기',rxEvOK()?'오늘 치료로 번 평판 경험치 +'+Math.round(EVENT_RX.x*100)+'% · '+fmt(c):S.wave&&S.wave.ev?'오늘 열었어요(하루 1번)':'내일 다시 열 수 있어요',!rxEvOK()||S.money<c)}
 <p class="muted">치료를 끝낼 때마다 평판 경험치가 쌓여요(큰 치료일수록 많이). 평판 10마다 보스, Lv${ROOM_LV[1]}·${ROOM_LV[2]} 보스를 깨면 진료실 2·3이 열려요. 하루마다 금이빨 1~3개로 평가하고, 금이빨 ${WAVE.box}개마다 보석 상자를 받아요(지금 ${goldS()} ${num(S.wst||0)}개).</p>`}
 const repHTML=()=>`<div class="stw"><h2>평판</h2>${repSec()}</div><div class="row">${B('mclose','닫기')}</div>`;
-function bossHTML(){const lv=bossNow(),b=bS();if(!lv)return `<h2>보스 웨이브</h2><p>지금은 도전할 보스가 없어요.</p><div class="row">${B('mclose','닫기')}</div>`;
-  const ids=bossIds(lv),k=bossKind(lv),X=BOSS.big[lv]||{},tm=[...new Set(bossPlan(ids).map(p=>Math.round(p[0]*100)+'%'))].join('·');
-  return `<h2>${bossName(lv)} 웨이브 · 평판 Lv${lv}</h2><p>빌런이 하루 ${tm}에 와요. <b>빌런마다 한 번 이상 막으면 클리어!</b> 그날은 손님 ×${k==='s'?BOSS.arr:BOSS.bigArr}, 대응 성공률은 ${Math.round(BOSS.cap*100)}%까지예요.</p>`
-  +`<p>보상: 보석 ${BOSS.gem[k]}${X.room?' · <b>진료실 '+(X.room+1)+' 열림</b>':''}${k==='last'?' · <b>엔딩</b>':''}${lv===BOSSL[0]?' · 첫 보스는 성공률 +'+Math.round(BOSS.first*100)+'%p':''}</p>`
+function bossHTML(){const lv=bossNow();if(!lv)return `<h2>보스</h2><p>지금은 보스가 없어요.</p><div class="row">${B('mclose','닫기')}</div>`;
+  const ids=bossIds(lv),k=bossKind(lv),X=BOSS.big[lv]||{};
+  return `<h2>${bossName(lv)} · 평판 Lv${lv}</h2><p>보스 빌런이 체어에 앉으면 <b>${BFIGHT.sec}초 안에 막대를 채워요.</b> 체어를 누르면(길게 누르면 연타) 막대가 차고, 담당 직원 진료력으로도 차요.${ids.length>1?' 빌런이 한 명씩 차례로 와요.':''}</p>`
+  +`<p>보상: 보석 ${BOSS.gem[k]}${X.room?' · <b>진료실 '+(X.room+1)+' 열림</b>':''}${k==='last'?' · <b>엔딩</b>':''}</p>`
   +(bossSub(lv)?'<p class="muted">새 빌런 준비 중 · 이번엔 아는 빌런이 대신 와요</p>':'')
-  +ids.map(id=>{const V=VIL[id],p=bossBest(id,lv),m=bossMod(lv,id);return `<div class="card vbook">${vImg(VILART.port(id),72,72)}<div><h3>${V.n}</h3><p class="muted">말썽: ${V.d}</p><p>상성: <b>${jobTxt(V)}</b>(+${Math.round(VILX.job*100)}%p) · 지금 내 최고 <b>${Math.round(p*100)}%</b>${m?` <small class="muted">(보스 보정 ${m>0?'+':''}${Math.round(m*100)}%p)</small>`:''}</p></div></div>`}).join('')
-  +`<p class="muted">못 깨도 손해는 없어요. 실패하면 다음 날 바로 다시 도전해요. 그동안 번 평판 경험치는 쌓아 두었다가 깨는 순간 한 번에 들어가요${S.rxBank>=1?'(지금 +'+num(S.rxBank)+')':''}.</p>
-<div class="row">${b.try?B('bossno','미루기','내일 보스 웨이브 취소',false,'ghost'):B('bossgo','내일 보스 도전','오늘 하루 준비해요')}${B('mclose','닫기','',false,'ghost')}</div>`}
+  +ids.map(id=>{const V=VIL[id],n=bossNeed(lv,id);return `<div class="card vbook">${vImg(VILART.port(id),72,72)}<div><h3>${V.n}</h3><p class="muted">말썽: ${V.d}</p>${n>1?`<p>막대 필요량 <b>+${Math.round((n-1)*100)}%</b></p>`:''}</div></div>`}).join('')
+  +`<p class="muted">못 채워도 손해는 없어요. ${BFIGHT.retry}초 뒤 다시 와요. 그동안 번 평판 경험치는 쌓아 두었다가 깨는 순간 한 번에 들어가요${S.rxBank>=1?'(지금 +'+num(S.rxBank)+')':''}.</p>
+<div class="row">${B('mclose','닫기')}</div>`}
 function repAct(k){
   if(k==='boss')return modal(bossHTML());
-  if(k==='bossgo'){if(!bossNow()||bossDay()&&!S.wave.boss.ok)return closeModal();bS().try=dayNo()+1;sfx('buy');toast('내일은 보스 웨이브! 하루 처음부터 화면을 켜 두세요');closeModal();save();return}
-  if(k==='bossno'){if(bossCame()){toast('오늘 보스 빌런이 이미 왔어요 · 오늘은 그대로 막아 봐요');sfx('no');closeModal();return}
-    bS().try=0;{const w=S.wave;if(w&&w.boss&&w.d===dayNo())w.boss=null}// QA B1: 아직 안 나온 오늘 보스는 취소(손님 ×1.3도 없어요)
-  toast('보스 도전을 미뤘어요 · 웨이브 바에서 언제든 다시 도전해요');closeModal();save();return}
   if(k==='rxev'){if(!rxEvOK()){toast(S.wave&&S.wave.ev?'치과 행사는 하루 1번이에요':'지금은 열 수 없어요');sfx('no');return}
     if(!spend(rxEvCost()))return;S.wave.ev=1;sfx('buy');toast('치과 행사를 열었어요! 오늘 치료로 번 평판 경험치의 +'+Math.round(EVENT_RX.x*100)+'%를 하루 끝에 더 받아요');save();if(!$('modal').hidden)modal(repHTML(),()=>modal(repHTML()))}}
