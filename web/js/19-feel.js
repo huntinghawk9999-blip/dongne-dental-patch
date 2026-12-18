@@ -23,14 +23,14 @@ const chairs0=()=>S.rooms[0].n;
 function ngTxt(){const x=exS(),g=(x.goals||[]).find(g=>!g.got&&g.k!=='zero');return g&&ulOn('goals')?'오늘: '+goalTxt(g)+' '+g.c+'/'+g.n:''}
 const qEnd=()=>typeof qBoxGot==='function'&&qBoxGot(QUEST.length-1);
 function ngLine(){if(!qEnd())return qLine();const sc=clinicScore(),nx=10**Math.ceil(Math.log10(sc+1));return QIC+'진료력 '+fmt(nx).replace('원','')+'까지 '+(nx-sc).toLocaleString('ko-KR')}
-let ngT=0;function ngHud(){const e=$('goal');if(!e)return;const h=!ulOn('goal')||!!S.intro;if(e.hidden!==h)e.hidden=h;if(h)return;const n=Date.now();if(n-ngT<500)return;ngT=n;
+let ngT=0;function ngHud(){const e=$('goal');if(!e)return;const h=!ulOn('goal')||!!S.intro;if(e.hidden!==h)e.hidden=h;if(h){if(e.dataset.k){e.dataset.k='';e.innerHTML='';e.classList&&e.classList.remove('wv')}return}const n=Date.now();if(n-ngT<500)return;ngT=n;
   {const wv=waveMode()&&waveHTML();if(e.classList)e.classList[wv?'add':'remove']('wv');if(wv){if(e.dataset.k!==wv){e.dataset.k=wv;e.innerHTML=wv}return}}// 25.0.0 웨이브 바(보스는 언제나 먼저)
   const td=ngTxt(),k=td&&Math.floor(n/3000)%2?QIC+esc(td)+(qAlert()?'<img class="qdot" src="assets/v2/ui/quest/dot_alert.png" alt="">':''):ngLine();if(e.dataset.k===k)return;e.dataset.k=k;e.innerHTML=k}
 function ngGo(){const wm=waveMode();if(wm==='boss')return act('boss');if(wm)return act('repbuy');act('qbook')}
 // ── 코디네이터 무료 지원자: 평판 Lv2가 되면 1명(공고비 없음, 채용비는 그대로)
 function coFreeTick(){if(S.coFree||obOn()||S.intro||rq()<2)return;// 26.0.0: 옛 평판 2(새 Lv5 무렵) 첫 무료 면접 ★1 코디
 S.coFree=1;const a=newApp(stTier(),'desk');a.lv=1;S.apps=S.apps||[];if(S.apps.length>=JOB.max)S.apps.shift();S.apps.push(a);S.appSeen=false;
-  toast('평판 Lv2 축하! 공고비 없이 코디네이터 지원자가 왔어요. 코디가 있으면 환자가 약 2배예요')}
+  toast('평판 Lv'+rlv()+' 축하! 공고비 없이 코디네이터 지원자가 왔어요. 코디가 있으면 환자가 약 2배예요')}
 // ── 한 틱
 let signG=10;
 function feelTick(dt){const rd=realDt(dt);signG=Math.min(FEEL.sign.bank,signG+dt);coFreeTick();qTick();if(tutOn())return;
@@ -38,12 +38,20 @@ function feelTick(dt){const rd=realDt(dt);signG=Math.min(FEEL.sign.bank,signG+dt
     if(q.cry>0){q.cry-=rd;if(q.cry<=0){delete q.cry;q.pat-=q.max*FEEL.cry.lose}}}}
 // ── 체어 연타
 let tapLog=[];
+// 26.0.1 체어 누르기(기획 b3f19bd 4절): 누르기는 가속만, 설정은 ⚙. 콤보는 1.2초 안에 이어 누르기. ×10이 차면 반짝 치아가 15초 빨리 와요(평균 간격 상한 그대로)
+const COMBO={gap:1200,show:[5,10],spk:15};let combo={n:0,t:0};
+const GEAR={dx:5,dy:5,r:8};const gearHit=(p,ri,ci)=>{const c=cell(ri,ci);return Math.abs(p.x-(c.x+c.w-GEAR.dx))<=GEAR.r&&Math.abs(p.y-(c.y+GEAR.dy))<=GEAR.r};
+// 손님 부르기 단추(대기실 빈 글 아래, 지도 좌표)
+const CALLB={x0:160,x1:290,y0:356,y1:376};const callOn=()=>!obOn()&&!S.intro&&ulOn('rooms')&&!S.queue.length;
+const callHit=p=>{const ix=(p.x-BX)*2,iy=(p.y-BY)*2;return callOn()&&ix>=CALLB.x0&&ix<=CALLB.x1&&iy>=CALLB.y0&&iy<=CALLB.y1};
+function promoHint(){if(dayNo()!==1||(S.tips&&S.tips.promoHint)||promoOn())return;(S.tips=S.tips||{}).promoHint=1;toast('원장: "손님이 적을 땐 홍보예요!"')}
 const chairT=(ri,ci)=>{const c=S.rooms[ri].ch[ci];let t=0;for(let k=0;k<8;k++){if(STEPS[k].skip||k===4&&!consOn())continue;t+=stepT(ri,k,c.p.tr,c)}return isFinite(t)?t:0};
 function chairTap(ri,ci){const r=S.rooms[ri],c=r&&r.ch[ci];if(!c||ci>=r.n||!c.p||c.walk>0||(c.p.cx&&c.p.cx.card)||!viewOn())return false;if(c.p.vboss&&c.p.vs===1)return bossTap(c.p)||true;if(c.p.vil&&c.p.vs===1&&vilOpen(c.p.vid))return true;
   const p=c.p,n=Date.now();tapLog=tapLog.filter(t=>n-t<1000);if(tapLog.length>=FEEL.tap.rate){feel(1,{snd:null});return true}tapLog.push(n);
-  p.tn=(p.tn||0)+1;if(p.T0==null)p.T0=chairT(ri,ci);
+  p.tn=(p.tn||0)+1;if(p.T0==null)p.T0=chairT(ri,ci);c.tapT=n;combo=n-combo.t>COMBO.gap?{n:1,t:n}:{n:combo.n+1,t:n};
   const x=Math.min(FEEL.tap.cut,FEEL.tap.max-(p.tcut||0));if(x>0){p.tcut=Math.round(((p.tcut||0)+x)*1000)/1000;c.carry=(c.carry||0)+x*p.T0}
-  const cc=cell(ri,ci),fx0={x:cc.x+cc.w/2,y:cc.y+10,t:0};
+  const cc=cell(ri,ci),fx0={x:cc.x+cc.w/2,y:cc.y+10,t:0};if(x>0&&p.T0)fx.push({x:cc.x+cc.w-6,y:cc.y+18,t:0,small:1,s:'+'+(x*p.T0).toFixed(1)+'초'});
+  if(COMBO.show.includes(combo.n)||combo.n>10&&combo.n%10===0){fx.push({x:cc.x+cc.w/2,y:obOn()?cc.y+cc.h-6:cc.y-6,t:0,s:'콤보 ×'+combo.n})/* 체험 중엔 칸 위에 톡톡 손가락이 있어 아래쪽에 띄워요(QA 7352fcb) */;c.cmbT=n;if(combo.n===10){const s=ex2();if(!s.spk&&s.spT>0)s.spT=Math.max(1,s.spT-COMBO.spk)}}
   ffx('emote/e'+((p.tn-1)%4+1),fx0.x,fx0.y,700);
   if(p.tn===FEEL.tap.n){p.bonus=(p.bonus||0)+FEEL.tap.fee;feel(3,{x:fx0.x,y:fx0.y-6,snd:'coin'});fx.push(Object.assign(fx0,{s:'정성! +'+Math.round(FEEL.tap.fee*100)+'%'}))}
   else feel(tapLv(p.tn),{x:fx0.x,y:fx0.y+8,snd:x>0?undefined:null});// 상한(-30%) 뒤엔 소리만 없음(흔들림·진동은 늘)

@@ -253,7 +253,8 @@ nav button:active,.sndb:active{transform:translateY(2px)}
 #extra:empty{display:none}#app:has(#extra:empty){background:var(--bg)}/* 아직 열린 카드가 없으면 빈 띠 대신 숨겨요 */
 #top #stars2{display:none}
 @container app (max-width:440px){#top #stars{display:none}#top #stars2{display:block}#money{font-size:22px}#top .wl{display:none}#top .sndb{min-width:46px}}
-@container app (max-height:700px){#top{padding:4px 8px;gap:2px}.sndb{min-height:40px}nav{padding:5px 8px 6px}nav button{min-height:40px}#goal{padding:3px 10px}}
+@container app (max-height:700px){#top{padding:4px 8px;gap:2px}.sndb{min-height:40px}nav{padding:5px 8px 6px}nav button{min-height:40px}#goal{padding:3px 10px}
+#goal[hidden]{display:none}/* 26.0.1: display:block이 hidden을 덮어 새로 시작해도 옛 보스 바가 보였어요 */}
 #skt::before{content:'';position:absolute;top:calc(var(--ty,20px) - 5px);border:5px solid transparent}
 #skt.skr::before{left:-10px;border-right-color:rgba(16,20,48,.85)}#skt.skl::before{right:-10px;border-left-color:rgba(16,20,48,.85)}
 /* 24.0.0 빌런 대응 카드·수첩(카드 틀 96x128 원래 크기) */
@@ -277,7 +278,7 @@ nav{margin-top:auto}#sbody{padding-bottom:12px}
 .gt{width:20px;height:24px;image-rendering:pixelated;opacity:.3;filter:grayscale(1)}.gt.on{opacity:1;filter:none}.gs{width:11px;height:12px;image-rendering:pixelated;vertical-align:-1px}
 .gbx{width:30px;height:28px;image-rendering:pixelated;flex:none}.gbx.op{width:32px;height:32px}
 #goal.wv{border:6px solid transparent;border-image:url(../assets/v2/rep25/wave_frame.png) 6 fill stretch;image-rendering:pixelated;padding:0 6px;background:none;color:#fff4d6}#goal.wv .wbB{color:#ffb4a8}#goal.wv .wbtn{color:var(--dk-text,var(--ink))}
-.ssign{display:flex;align-items:center;justify-content:center;width:224px;height:72px;margin:0 auto 6px;background:url(../assets/v2/rep25/stage_sign.png) 0 0/224px 72px no-repeat;image-rendering:pixelated;font-weight:700;font-size:15px;color:#fff4d6;text-shadow:1px 1px 0 #10291f;text-align:center;line-height:1.15}
+.ssign{display:flex;flex-direction:column;align-items:center;justify-content:center;width:224px;height:72px;margin:0 auto 6px;background:url(../assets/v2/rep25/stage_sign.png) 0 0/224px 72px no-repeat;image-rendering:pixelated;font-weight:700;font-size:15px;color:#fff4d6;text-shadow:1px 1px 0 #10291f;text-align:center;line-height:1.15}
 #vbn{position:fixed;left:50%;top:28%;width:240px;height:80px;margin-left:-120px;display:flex;align-items:center;justify-content:center;background:url(../assets/v2/rep25/vil_banner.png) 0 0/240px 80px no-repeat;image-rendering:pixelated;color:#fff;font-weight:700;font-size:16px;text-shadow:1px 1px 0 #000;z-index:60;pointer-events:none}#vbn[hidden]{display:none}
 .endimg{display:block;width:260px;height:390px;margin:0 auto 8px;image-rendering:pixelated}
 .wtop{margin:0 0 6px}.wtop.ok{background:var(--dk-panel,#e4f7e9);border:2px solid #3c9a5a;padding:5px 8px;font-size:14px}
@@ -423,6 +424,7 @@ body{background:transparent}
 .qj .qget{width:48px;height:22px;background-image:image-set(url(../assets/v2/ui/quest/btn_claim.png) 1x,url(../assets/v2/ui/quest/btn_claim_hd.png) 2x)}.qj .qget:active{background-image:image-set(url(../assets/v2/ui/quest/btn_claim_on.png) 1x,url(../assets/v2/ui/quest/btn_claim_on_hd.png) 2x)}
 .qj .qgo{width:40px;height:22px;padding-right:6px;color:#fff;background-image:image-set(url(../assets/v2/ui/quest/btn_go.png) 1x,url(../assets/v2/ui/quest/btn_go_hd.png) 2x)}
 .qst{width:40px;text-align:center;font-size:11px;color:var(--dk-muted,#5f7f7a);white-space:nowrap}
+.qst.qlk{white-space:normal;font-size:9px;line-height:10px}/* 26.0.1 잠긴 목표: 'Lv10 / 열려요' 두 줄 */
 .qfoot{position:absolute;left:12px;top:424px;width:350px;height:44px;display:flex;align-items:center;gap:8px;font-size:12px;line-height:15px}
 .qchest{width:48px;height:40px}.qtix{width:24px;height:24px}.qfoot span:not(.qst){flex:1}.qj .qfoot .qget{position:static}
 .qj .qall{left:12px;top:480px;width:350px;height:30px;font-size:15px;font-weight:bold;background:#e9c25a;border:2px solid #b8892a}
@@ -451,3 +453,29 @@ body{background:transparent}
 .mgw .mgx{position:absolute;right:6px;top:10px;width:28px;height:28px;border:0;background:none;font:inherit;font-size:18px;color:var(--dk-text,#12403c)}
 .mgtabw{position:relative;height:30px;margin:-8px 0 6px}.mgtabw .dktab button{position:absolute;top:0;width:62px;height:24px;border:0;background:image-set(url(../assets/v2/ui/deck/tab_off.png) 1x,url(../assets/v2/ui/deck/tab_off_hd.png) 2x) 0 0/100% 100%;image-rendering:pixelated;font:inherit;font-size:11px;color:#12403c}
 .mgtabw .dktab button:nth-child(1){left:0}.mgtabw .dktab button:nth-child(2){left:64px}.mgtabw .dktab button:nth-child(3){left:128px}.mgtabw .dktab button:nth-child(4){left:192px}.mgtabw .dktab button:nth-child(5){left:256px}
+
+/* 26.0.1 원장 전공 고르기: 카드 판 112×150(아트 ab51870). 이름 띠 y4~26, 아이콘 (44,40) 24, 효과 글 y82 아래 */
+#intro.spec .sp{position:absolute;inset:56px 8px 80px;display:flex;flex-direction:column;gap:12px;justify-content:center;align-items:center}
+#intro .spr{display:flex;gap:6px;justify-content:center}
+#intro .spc{position:relative;width:112px;height:150px;padding:0;margin:0;border:0;background:none;color:#3a2a14;cursor:pointer;transition:transform .12s}
+#intro .spc .spcb{position:absolute;left:0;top:0}#intro .spc .spci{position:absolute;left:44px;top:40px}
+#intro .spc b{position:absolute;left:4px;right:4px;top:4px;height:22px;line-height:22px;font-size:13px;text-align:center;white-space:nowrap}
+#intro .spc small{position:absolute;left:8px;right:8px;top:84px;font-size:11px;line-height:14px;text-align:center;word-break:keep-all}
+#intro .spc.on{transform:translateY(-4px)}#intro .spc.on .spcb{filter:drop-shadow(0 0 0 #e06a3a) drop-shadow(0 0 3px #ffcf6a)}
+#intro .spr:has(.on) .spc:not(.on){opacity:.6}
+#intro.spec .sp .muted{text-align:center;font-size:13px;margin:0}
+
+/* QA 7352fcb: 일지 판 374px이 좁은 폰 창(#mbox = 화면-36)을 넘지 않게 통째 줄여요 */
+@media (max-width:409px){.qj{zoom:.9}}@media (max-width:373px){.qj{zoom:.86}}@media (max-width:349px){.qj{zoom:.8}}
+/* QA 2db1b36: 다크 일지 ✕가 흐려 또렷하게 */
+:root[data-theme=dark] .qj .qx{color:#fff6dc;font-weight:bold;text-shadow:0 1px 0 #000,0 0 2px #000}
+
+/* 꾸미기 보관함(31-decor.js) */
+.dgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0}
+.dcard{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;border:1px solid rgba(0,0,0,.15);border-radius:6px;text-align:center;font-size:11px}
+.dcard img{image-rendering:pixelated;zoom:1.5}/* 원래 비율 그대로(세움 27×48·벽걸이 24×16), 1.5배 = 2배 화면에서 3배 */
+.dcard small{font-size:10px;opacity:.75}
+.dcard .btn{padding:3px 4px;font-size:11px;min-height:0}
+.rdot{color:#e4513b;font-size:10px;vertical-align:top}
+#decoDone{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:40}
+.dico{zoom:1.5;image-rendering:pixelated;vertical-align:-2px;margin-right:3px}/* 16·12px 아이콘을 정수 배율로 */

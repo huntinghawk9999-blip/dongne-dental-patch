@@ -12,18 +12,18 @@ const bossGemOf=lv=>lv===BOSS.last?BOSS.gem.last:BOSS.big[lv]?BOSS.gem.big:BOSS.
 // c: [지금, 목표] 진행 숫자, ok가 없으면 c로 판단. old: 옛 NG에서 받은 ◆2를 빼 줄 키
 const QUEST=[
  {n:'개원',say:'치과는 마음으로 여는 거예요. 의자도 좀 있으면 좋고요',gem:70,tix:2,g:[
-  {n:'코디네이터를 뽑아 데스크에 앉히기',ok:()=>!!deskP(),gem:10,go:'tab:fac',old:'ng1'},
+  {n:'환자 10명 진료하기',c:()=>[S.served||0,10],gem:10,go:'promo',old:'ng3'},/* 26.0.1(오너 12-18, 기획 b3f19bd 1절 A안): 바로 되는 것 → 돈 → 레벨 잠금 순서 */
   {n:'2번째 체어 들이기',c:()=>[chairs0(),2],gem:10,go:'tab:rooms',old:'ng2'},
-  {n:'첫 환자 30명 진료하기',c:()=>[S.served||0,30],gem:10,old:'ng3'},
-  {n:'골드 면접 1번 보기',c:()=>[QC('gold'),1],gem:15,go:'tab:staff'},
   {n:'직원 1명 레벨업',c:()=>[QC('lvup'),1],gem:10,go:'tab:staff'},
+  {n:'구인 공고로 코디네이터를 뽑아 데스크에 앉히기',ok:()=>!!deskP(),gem:10,go:'job:desk',old:'ng1'},
+  {n:'자선 진료 한 번 켜기',c:()=>[QC('pr_free'),1],gem:10,go:'promo'},
+  {n:'골드 면접 1번 보기',c:()=>[QC('gold'),1],gem:15,go:'tab:staff',lock:()=>goldOn()?0:lvForRq(GOPEN.gold)},
   {n:'3번째 체어 들이기',c:()=>[chairs0(),3],gem:15,go:'tab:rooms',old:'ng7'},
-  {n:'자선 진료 한 번 켜기',c:()=>[QC('pr_free'),1],gem:10,go:'tab:fac'},
   {n:'관문: 평판 Lv20 보스 깨기',gate:20}]},
  {n:'동네 치과',say:'이웃의 어금니가 곧 나의 어금니예요',gem:100,tix:2,g:[
   {n:'직원 9명 모으기',c:()=>[qN(),9],gem:15,go:'tab:staff'},
   {n:'진료팀 편성에서 직원 한 번 바꾸기',c:()=>[QC('deck'),1],gem:15,go:'deck'},
-  {n:'다이아 면접 1번 보기',c:()=>[QC('gem1'),1],gem:20,go:'tab:staff'},
+  {n:'다이아 면접 1번 보기',c:()=>[QC('gem1'),1],gem:20,go:'tab:staff',lock:()=>gemOn()?0:lvForRq(GOPEN.gem)},
   {n:'발치 환자 20명 진료',c:()=>[QC('tx_ext'),20],gem:15},
   {n:'직원 1명 Lv10 만들기',c:()=>[qMaxLv(),10],gem:15,go:'tab:staff'},
   {n:'방송 홍보 한 번 쓰기',c:()=>[QC('pr_tv'),1],gem:10,go:'tab:fac'},
@@ -44,7 +44,7 @@ const QUEST=[
   {n:'모든 팀 팀장이 ★2 이상',ok:()=>{const L=qLeads();return L.length>0&&L.every(s=>gradeOf(s)>=2)},gem:25,go:'deck'},
   {n:'임플란트 환자 받기',ok:()=>unl('implant')||QC('tx_implant')>0,gem:20},
   {n:'직원 1명 Lv20',c:()=>[qMaxLv(),20],gem:25,go:'tab:staff'},
-  {n:'다이아 10연 1번',c:()=>[QC('gem10'),1],gem:30,go:'tab:staff'},
+  {n:'다이아 10연 1번',c:()=>[QC('gem10'),1],gem:30,go:'tab:staff',lock:()=>gemOn()?0:lvForRq(GOPEN.gem)},
   {n:'네임드(★3) 1명 영입',c:()=>[qGr(3),1],gem:25,go:'tab:staff'},
   {n:'관문: 평판 Lv300 보스 깨기',gate:300}]},
  {n:'명문 치과',say:'명문은 간판이 아니라 치실에서 시작돼요',gem:200,tix:3,g:[
@@ -69,7 +69,8 @@ const qBoxKey=c=>'q'+(c+1)+'_done',qBoxGot=c=>!!(S.gemOnce&&S.gemOnce[qBoxKey(c)
 function qAlert(){for(let c=0;c<QUEST.length;c++){if(!qOpen(c))break;if(qBoxOk(c))return true;for(let i=0;i<QUEST[c].g.length;i++)if(qCan(c,i))return true}return false}
 // 지금 장 = 열린 장 중 완료 상자를 아직 못 연 첫 장(다 열었으면 마지막 열린 장)
 function qCur(){let last=0;for(let c=0;c<QUEST.length;c++){if(!qOpen(c))break;last=c;if(!qBoxGot(c))return c}return last}
-const qNext=c=>{const G=QUEST[c].g;let i=G.findIndex((g,j)=>!qOk(c,j)&&!g.gate);if(i<0)i=G.findIndex((g,j)=>!qOk(c,j));return i};
+const qLk=g=>{try{return g.lock?g.lock():0}catch(e){return 0}};
+const qNext=c=>{const G=QUEST[c].g;let i=G.findIndex((g,j)=>!qOk(c,j)&&!g.gate&&!qLk(g));if(i<0)i=G.findIndex((g,j)=>!qOk(c,j)&&!g.gate);if(i<0)i=G.findIndex((g,j)=>!qOk(c,j));return i};
 function qClaim(c,i){if(!qCan(c,i))return 0;const g=QUEST[c].g[i],n=qGem(c,i);if(n>0)gemGive(n,'원장 일지: '+g.n,qKey(c,i));else{gemS();S.gemOnce[qKey(c,i)]=1}return n||1}
 function qBox(c){if(!qBoxOk(c))return 0;const Q=QUEST[c];gemGive(Q.gem,'원장 일지: '+(c+1)+'장 '+Q.n+' 완료',qBoxKey(c));const t=S.tix=S.tix||{s2:0,s3:0};t['s'+Q.tix]=(t['s'+Q.tix]||0)+1;
   toast('★'+Q.tix+' 확정 면접권 1장을 받았어요! 다이아 면접에서 써요');return 1}
@@ -84,7 +85,9 @@ function qLine(){const c=qCur(),Q=QUEST[c],i=qNext(c),done=qDoneN(c),N=Q.g.lengt
   const g=Q.g[i],cc=g.c&&!g.gate?(x=>' '+Math.min(x[0],x[1])+'/'+x[1])(g.c()):'',gm=g.gate?'':' <span class="qgem">◆'+qGem(c,i)+'</span>';
   return `${QIC}<b>${c+1}장</b> · ${esc(g.n)}${cc}${gm} ${bar}${dot}`}
 const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
-function qGo(c,i){const g=QUEST[c].g[i],go=g.gate?'boss':g.go;closeModal();if(!go)return toast(g.n);if(go.startsWith('tab:'))return openSheet(go.slice(4));act(go)}
+// 손님 부르기: 자선 진료(무료), 쓰는 중·쉬는 날이면 동네 홍보
+function promoGo(){const o=promoOn();act('promo:'+(o&&o.k==='free'||promoRest()?'town':'free'))}
+function qGo(c,i){const g=QUEST[c].g[i],go=g.gate?'boss':g.go;closeModal();if(!go)return toast(g.n);if(go.startsWith('tab:'))return openSheet(go.slice(4));if(go.startsWith('job:')){S.jobRole=go.slice(4);openSheet('staff');return setTimeout(()=>{const e=document.querySelector('#sbody [data-act^="jobrole:"]');e&&e.scrollIntoView&&e.scrollIntoView({block:'center'})},60)}if(go==='promo')return promoGo();act(go)}
 // 일지 창(아트 3486cc0 v2/ui/quest, 374×560 판 위에 좌표로 얹어요. 글자는 코드)
 const QA=n=>'assets/v2/ui/quest/'+n+'.png';
 const qBarH=(r,w)=>`<span class="qbar" style="width:${w}px"><i style="width:${Math.round(r*w)}px"></i></span>`;
@@ -92,7 +95,7 @@ function qHTML(c){const C=qCur();c=c==null?(S.qTab!=null&&qOpen(S.qTab)?S.qTab:C
   const tabs=QUEST.map((q,j)=>{const op=qOpen(j),cls=!op?'lock':j===c?'on':'off';return `<button class="qtab ${cls}" style="left:${6+j*73}px" ${op?`data-act="qtab:${j}"`:'disabled'}>${j+1}장${qBoxGot(j)?'<img class="qstp" src="'+QA('stamp_done')+'" alt="완료">':''}${op&&qHas(j)?'<img class="qdot" src="'+QA('dot_alert')+'" alt="">':''}</button>`}).join('');
   const rows=Q.g.map((g,i)=>{const ok=qOk(c,i),got=qGot(c,i),can=qCan(c,i),k=g.gate?'gate':can?'claim':got?'done':'doing',pr=g.c&&!ok?(x=>' <small>'+Math.min(x[0],x[1])+'/'+x[1]+'</small>')(g.c()):'';
     const rw=g.gate?'보스 보상 ◆'+bossGemOf(g.gate):'◆'+qGem(c,i);
-    const bt=can?`<button class="qget" data-act="qget:${c}_${i}">받기</button>`:(g.gate?ok:got)?`<span class="qst">${g.gate?'깸':'받음'}</span>`:`<button class="qgo" data-act="qgo:${c}_${i}">가기</button>`;
+    const bt=can?`<button class="qget" data-act="qget:${c}_${i}">받기</button>`:(g.gate?ok:got)?`<span class="qst">${g.gate?'깸':'받음'}</span>`:qLk(g)&&!ok?`<span class="qst qlk">Lv${qLk(g)}에<br>열려요</span>`:`<button class="qgo" data-act="qgo:${c}_${i}">가기</button>`;
     return `<div class="qrow ${k}" style="top:${100+i*40}px"><span class="qmk">${g.gate?'◎':ok?'✓':'○'}</span><span class="qn">${esc(g.n)}${pr}</span><span class="qrw">${rw}</span>${bt}</div>`}).join('');
   const bg=qBoxGot(c),bo=qBoxOk(c),chest=QA(bg?'chest_open':bo?'chest_glow':'chest_closed');
   return `<div class="qj"><b class="qtt">원장 일지</b><button class="qx" data-act="mclose" aria-label="닫기">✕</button>${tabs}

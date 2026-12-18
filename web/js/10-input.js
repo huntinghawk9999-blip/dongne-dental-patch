@@ -11,13 +11,15 @@ function tutAllow(e){
 ['pointerdown','click'].forEach(k=>document.addEventListener(k,e=>{if(!tutAllow(e)){e.stopPropagation();e.preventDefault()}},true));
 cv.addEventListener('pointerdown',e=>{
   if(S.intro||!$('modal').hidden)return;
-  const p=lp(e),q=queueAt(p);
+  const p=lp(e);if(decoTap(p))return;const q=queueAt(p);
   // 11.3판(사용자 요청): 시설 메뉴는 하단 버튼 대신 대기실의 접수 데스크(코디네이터)를 누르면 열려요
   if(!S.tut&&!sel&&onDesk(p)&&ulOn('fac')){tab==='fac'?closeSheet():openSheet('fac');return}
   if(!S.tut&&!sel&&!q&&onSign(p)&&signTap())return;// 22판 간판 두드리기
   if(q){drag={id:q.id,x:p.x,y:p.y,sx:p.x,sy:p.y,moved:false};cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);return}
   const h=hit(p);
   // 20판(원장님 지시): 진료실 화면에서 네임드 직원(그 체어 담당)을 누르면 일러스트 창
+  if(!S.tut&&!sel&&callHit(p)){promoGo();return}// 26.0.1: 손님 부르기
+  if(!S.tut&&!sel&&h&&h.zone==='cell'&&!obOn()&&ulOn('rooms')&&h.ci<S.rooms[h.ri].n&&S.rooms[h.ri].open&&gearHit(p,h.ri,h.ci)){S.rooms[h.ri].ch[h.ci].gearT=Date.now();chairInfo(h.ri,h.ci);return}// 26.0.1: 체어 설정은 ⚙만
   if(!S.tut&&!sel&&h&&h.zone==='cell'){if(typeof spkTap==='function'&&spkTap(h.ri,h.ci))return;if(!t2Blk()&&chairTap(h.ri,h.ci)){holdStart(h.ri,h.ci);return}const c=(S.rooms[h.ri].ch||[])[h.ci],nm=c&&c.who&&(S.staff.find(x=>x.id===c.who)||{}).nm;if(nm){act('nmpic:'+nm);return}}
   if(!S.tut&&S.t2&&h&&h.ri===1&&(h.zone==='cell'||h.zone==='head')){
     if(S.t2===1){S.t2=2;sel=null;sfx('buy');save();tutUI();return}
@@ -32,7 +34,6 @@ cv.addEventListener('pointerdown',e=>{
   if(h.ci>=r.n){if(ulOn('rooms'))askChair(h.ri);return}
   if(typeof spkTap==='function'&&spkTap(h.ri,h.ci))return;// 20판 반짝 치아
   {const cp=r.ch[h.ci]&&r.ch[h.ci].p;if(cp&&cp.cx&&cp.cx.card){exFocus(h.ri,h.ci);return}}// 18판: 상담 말풍선 체어 → 대기 카드로
-  if(!S.tut&&ulOn('rooms'))chairInfo(h.ri,h.ci);
 });
 cv.addEventListener('pointermove',e=>{if(!drag)return;const p=lp(e);drag.x=p.x;drag.y=p.y;if(Math.hypot(p.x-drag.sx,p.y-drag.sy)>4)drag.moved=true});
 function endDrag(){if(!drag)return;const d=drag;drag=null;if(!d.moved){const tq=S.queue.find(x=>x.id===d.id);if(tq&&!S.tut&&tq.hard&&!S.rooms.some((r,ri)=>{for(let ci=0;ci<r.n;ci++)if(fits(ri,ci,tq))return true;return false})){sel=null;lockAsk(tq);return}if(tq&&!S.tut&&waitTap(tq)){sel=null;return}sel=sel===d.id?null:d.id;const q=S.queue.find(x=>x.id===sel);if(q&&!S.tut)toast(AGE[ageOf(q)].n+' · '+trName(q)+' 환자예요. 금색 테두리 체어를 눌러 주세요');return}const h=hit(d);if(h&&(h.zone==='cell'||h.zone==='head'))tryAssign(d.id,h.ri,h.zone==='cell'?h.ci:null)}

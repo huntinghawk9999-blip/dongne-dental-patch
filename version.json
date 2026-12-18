@@ -1,11 +1,11 @@
 {
-  "version": "26.0.0",
-  "url": "https://raw.githubusercontent.com/huntinghawk9999-blip/dongne-dental-patch/main/bundles/26.0.0.zip",
-  "sha256": "accb65708830d9b3481f09db5d7f5b08c9f332592890093fbf7defbe79dc131e",
+  "version": "26.0.1",
+  "url": "https://raw.githubusercontent.com/huntinghawk9999-blip/dongne-dental-patch/main/bundles/26.0.1.zip",
+  "sha256": "d6f3d53bd35b69ca326d026c851ea825a44ee2b348e10771eeb8544487ce02cd",
   "minNative": "1.2.0",
   "apk": "https://huntinghawk9999-blip.github.io/dongne-dental-patch/apk/dongne-dental.apk",
   "notes": "",
   "force": false,
   "title": "새 판",
-  "date": "2026-12-17"
+  "date": "2026-12-18"
 }

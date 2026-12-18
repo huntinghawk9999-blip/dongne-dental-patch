@@ -55,7 +55,7 @@ function gResHTML(res){return `<h2>면접 결과</h2><div class="gres">${res.map
 function gachaCard(){const g=gS(),jr=S.jobRole||'any',RN={any:'전체',doc:'페이원장',hyg:'치과위생사',aide:'간호조무사',desk:'데스크'},gl=goldLeft(),c=goldCost(),free=g.free10>0,first=!free&&!g.first10;
   return `<div class="card"><h3>면접 ${B('gprob','확률','',false,'ghost')}</h3><p class="muted">${star3On()?'★3까지 <b>'+pityLeft()+'번</b>':'진료실 3을 열면 ★3이 나와요'} · ★2·★3은 바로 합류, 겹치면 경력 인정</p>
   <div class="row">${Object.keys(RN).map(r=>B('jobrole:'+r,RN[r],r===jr?'선택됨':'',false,r===jr?'':'alt')).join('')}</div>
-  ${goldOn()?B('gacha:gold','골드 면접',(g.gold1?'':'첫 면접 ★2 확정 · ')+fmt(c)+' · 오늘 '+gl+'/'+GACHA.gold.day+'번 · ★1은 고른 직군',gl<=0||S.money<c):B('mclose','골드 면접','평판 Lv'+lvForRq(GOPEN.gold)+'에 열려요',true)}
+  <div class="row">${goldOn()?B('gacha:gold','골드 면접',(g.gold1?'':'첫 면접 ★2 확정 · ')+fmt(c)+' · 오늘 '+gl+'/'+GACHA.gold.day+'번 · ★1은 고른 직군',gl<=0||S.money<c):B('mclose','골드 면접','평판 Lv'+lvForRq(GOPEN.gold)+'에 열려요',true)}</div>
   ${gemOn()?'':'<div class="row">'+B('mclose','다이아 면접','평판 Lv'+lvForRq(GOPEN.gem)+'에 열려요',true)+'</div>'}<div class="row"${gemOn()?'':' style="display:none"'}>${(t=>t?B('gacha:g1','다이아 면접 1회','★'+t+' 확정권 '+S.tix['s'+t]+'장',false):B('gacha:g1','다이아 면접 1회','보석 '+GACHA.g1,(S.gem||0)<GACHA.g1))(S.tix&&S.tix.s3>0?3:S.tix&&S.tix.s2>0?2:0)}${B('gacha:g10','다이아 면접 10연',free?'무료(개편 기념) · ★2 이상 2명':first?'처음 1번 보석 '+GACHA.first10+' · ★2 이상 2명':'보석 '+GACHA.g10+' · ★2 이상 1명',!free&&(S.gem||0)<(first?GACHA.first10:GACHA.g10))}</div>
   <div class="row">${B('inv','직원 인벤토리','',false,'alt')}${B('deck','진료팀 편성','',false,'alt')}</div></div>`}
 function gProbHTML(){const P=GACHA.p,row=(n,p)=>`<tr><td>${n}</td><td>${(p[0]*100).toFixed(1)}%</td><td>${(p[1]*100).toFixed(1)}%</td><td>${(p[2]*100).toFixed(1)}%</td></tr>`;
@@ -73,7 +73,7 @@ function invDHTML(id){const s=S.staff.find(x=>x.id===id);if(!s)return invHTML();
   return `<h2>${starTxt(g)} ${s.name}</h2><p>${ROLE[s.role].n} · 레벨 ${s.lv}/${cap} · 진료력 ×${grX(s).toFixed(2)}${g>1?' · 경력 인정 '+(s.br||0)+'/'+GACHA.brMax+'단':''}</p>
 ${uq?`<p><b>고유 스킬</b> ${uq}</p>`:''}${tk?`<p class="muted">진료 스킬: ${tk}</p>`:''}
 <p class="muted">${g>1?'같은 직원을 또 뽑으면 경력 인정(돌파): 레벨 상한 +2, 진료력 +4%':'★1 신입은 레벨 상한 '+cap+'까지 올라요'}</p>
-<div class="row">${s.lv<cap?B('slv:'+s.id,'레벨업',fmt(cost.slv(s)),S.money<cost.slv(s)):B('mclose','최고 레벨','',true)}${B('inv','← 목록','',false,'ghost')}</div>`}
+<div class="row">${s.lv<cap?B('slv:'+s.id,'레벨업',fmt(cost.slv(s))+(estTxt('slv',s)?' · '+estTxt('slv',s):''),S.money<cost.slv(s)):B('mclose','최고 레벨','',true)}${B('inv','← 목록','',false,'ghost')}</div>`}
 // 진료팀 편성 세로판(시안 B 2×2, 기획 docs/team-deck-vertical-plan.md, 아트 조각 v2/ui/deck/ dad474f·5b3ff53): 374폭 세로 배치, 카드 176×138 4장, 격자 4열 84×112
 // 인물은 게임과 같은 char_v3 앞모습을 정수배(카드 2배 발끝 y122, 격자 1배 발끝 y68)로 써요. 글자는 전부 코드로 얹어요
 const DKR={doc:'의사',hyg:'위생사',aide:'조무사',desk:'코디'};

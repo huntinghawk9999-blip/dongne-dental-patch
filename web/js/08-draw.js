@@ -1,6 +1,7 @@
 // 화면 그리기: 대기실·체어 칸·게이지
 /// ---- 대기실(18판: 건물 배경 아래칸, 데스크 왼쪽·대기 의자 벽을 따라) ----
 const V2=p=>img('v2/'+p);
+const TUI=n=>V2('ui/tester/'+n+(typeof dkOn==='function'&&dkOn()?'_dk':''));// 26.0.1 테스터 반영 UI(아트 ab51870), 다크는 _dk
 // 18.0.8: 코드로 그리던 그림 8종은 아트 새 그림(v2/ui/code)으로 바꿨어요. 크기가 옛 그림(w0×h0 도트)과 다르면 늘이지 않고 가운데 맞춤
 function putC(n,x,y,w0,h0){const m=V2('ui/code/'+n);if(m)put2(m,x+(w0-m.width)/4,y+(h0-m.height)/4);return m}
 // 잠긴 질환 알약: 회색으로 바꾸고 자물쇠 표시를 덧그려요(불러온 뒤에만 만들어 둠)
@@ -132,7 +133,7 @@ function cellArt(ri,ci){
   const cs=(seated&&ch.p.vil&&V2(VILART.chair(ch.p.vil)))||V2('chair_seat_s/'+cname)||V2('chair_seat_s/'+(seated||se>=.15?k:'empty'));
   // 21판: 2세대부터 빈 체어·환자 누운 체어는 세대 그림(gen{g}, 환자 종류별 gen{g}_pat_{k}, 없으면 gen{g}_pat). 앉고 일어나는 중간 그림은 지금 그림
   const gn=(pt(ch),ch.g>1)?(cname==='empty'?V2('chair_gen/gen'+ch.g):seated?(V2('chair_gen/gen'+ch.g+'_pat_'+k)||V2('chair_gen/gen'+ch.g+'_pat')):null):null;
-  if(gn||cs)put2(flip(gn||cs),I(CHX[ci]),J(rt+19));
+  if(gn||cs)put2(flip(gn||cs),I(CHX[ci])+(ch.tapT&&Date.now()-ch.tapT<120?(Math.random()<.5?-.5:.5):0),J(rt+19));// 26.0.1: 누르면 살짝 흔들려요
   if(ch.swapT&&Date.now()-ch.swapT<800){const sw=V2('chair_gen/ui/swap'+Math.min(3,Math.floor((Date.now()-ch.swapT)/200)));if(sw)put2(flip(sw),I(CHX[ci]),J(rt+19))}
   if(busy&&(rem>SIT||se!=null&&se<.15)){const d=(CHX[ci]-30)*wa,ws=walkSp(k,'side',se!=null?3:d,ch.p.vil);if(ws.sp){const px=10+(CHX[ci]-20)*wa;putSh(ws.sp,I(px),J(rt+93)-ws.sp.height/2+ws.dy,ws.sh)}}
   // 이 체어를 실제로 맡은 직원만 체어 왼쪽에 뒷모습으로(체어 위에 그림)
@@ -187,6 +188,7 @@ function scene(){
   T+=1;layoutY();
   // 건물 배경: 넓거나 긴 화면은 가장자리 줄을 늘려 채워요
   const bg=bldBG();if(bg){b.drawImage(bg,BX,BY,BW,BH);if(BY>0)b.drawImage(bg,0,0,374,1,BX,0,BW,BY);if(BX>0){b.drawImage(bg,0,0,1,444,0,0,BX,BY+BH);b.drawImage(bg,373,0,1,444,BX+BW,0,LW-BX-BW,BY+BH)}}
+  if(typeof decoTick==='function'){decoTick();decoDraw(0)}// 꾸미기: 장식은 사람보다 먼저(뒤에) 그려요
   arrTick();
   waitingRoom();
   for(let ri=0;ri<3;ri++)roomRow(ri);
@@ -198,6 +200,7 @@ function scene(){
   if(drag&&drag.moved){const q=S.queue.find(q=>q.id===drag.id);if(q){
     const h=hit(drag);if(h&&h.ri>=0&&S.rooms[h.ri].open&&h.zone==='cell'&&h.ci<S.rooms[h.ri].n){const ok=!S.rooms[h.ri].ch[h.ci].p&&fits(h.ri,h.ci,q);const c=cell(h.ri,h.ci);b.strokeStyle=ok?C.gold:C.red;b.lineWidth=1;b.strokeRect(c.x+.5,c.y+.5,c.w-1,c.h-1);b.strokeRect(c.x+1.5,c.y+1.5,c.w-3,c.h-3)}
     const sp=(q.vil&&V2(VILART.seat(q.vil)))||V2('patient_seat/'+pk(q))||V2('ui/code/person_'+(isKid(q)?'kid':'sit'));if(sp)put2(sp,drag.x-sp.width/4,drag.y-sp.height/4)}}
+  if(typeof decoDraw==='function')decoDraw(1);
   if(typeof feelDraw==='function')feelDraw();
   tutArt();
 }
@@ -214,15 +217,17 @@ function draw(){
   if(!deskLv())txt('접수',I(83),J(364),11,C.ink,'center',30,'#fff');
   if(ulOn('fac'))txt('시설',I(24),J(371),10,C.ink,'center',15,'#fff');
   if(typeof feelText==='function')feelText();
-  if(!S.queue.length)txt('기다리는 환자가 없어요',I(225),J(352),12,C.ink,'center',100,'#fff');
+  if(!S.queue.length){txt('기다리는 환자가 없어요',I(225),J(346),12,C.ink,'center',100,'#fff');if(callOn()){const o=promoOn(),l=o&&o.k==='free'||promoRest()?'손님 부르기: 동네 홍보':'손님 부르기: 자선 진료 · 무료';ctx.fillStyle='#ffcf6a';ctx.fillRect(I(CALLB.x0)*K,J(CALLB.y0)*K,(CALLB.x1-CALLB.x0)/2*K,(CALLB.y1-CALLB.y0)/2*K);ctx.strokeStyle=C.ink;ctx.lineWidth=K/2;ctx.strokeRect(I(CALLB.x0)*K,J(CALLB.y0)*K,(CALLB.x1-CALLB.x0)/2*K,(CALLB.y1-CALLB.y0)/2*K);txt(l,I(225),J((CALLB.y0+CALLB.y1)/2),11,C.ink,'center',(CALLB.x1-CALLB.x0)/2-4);promoHint()}}
   S.rooms.forEach((r,ri)=>{
     const rt=rtop(ri),cy=J(rt+53);
     if(!r.open){if(ulOn('r2'))txt('진료실 '+(ri+1)+' · 평판 Lv'+ROOM_LV[ri]+' 보스를 깨면 열려요',I(185),cy+6,12.5,'#fff','center',(325-45)/2-4,OL);return}
     if(ulOn('rooms'))txt('관리',I(24),J(rt+71),10,C.ink,'center',15,'#fff');
     for(let ci=0;ci<3;ci++){
       const c=cell(ri,ci),tx=c.x+c.w/2,ty=J(rt+84),tw=c.w-2;
-      if(ci>=r.n){if(ulOn('rooms'))txt(ci===r.n?'체어 '+fmt(cost.addch(ri)):'체어',tx,J(rt+30),11,'#fff','center',c.w-4,OL);continue}
-      const ch=r.ch[ci];
+      if(ci>=r.n){if(ulOn('rooms'))txt(ci===r.n?'체어 '+chFee(ri):'체어',tx,J(rt+30),11,'#fff','center',c.w-4,OL);continue}
+      const ch=r.ch[ci];if(ulOn('rooms')&&!obOn()){const gi=TUI('btn_chair_gear'+(ch.gearT&&Date.now()-ch.gearT<150?'_down':''));if(gi)ctx.drawImage(gi,(c.x+c.w-GEAR.dx-4)*K,(c.y+GEAR.dy-4)*K,8*K,8*K)}// 아트 ab51870 톱니 16(지도 16px = 8)// 26.0.1: 체어 설정 단추(아트 오기 전 글자)
+      if(ch.cmbT){const f=Math.floor((Date.now()-ch.cmbT)/110),si=f<3&&TUI('combo_spark_'+f);if(si)ctx.drawImage(si,(c.x+c.w/2-6)*K,(c.y+4)*K,12*K,12*K);else if(f>=3)ch.cmbT=0}// 콤보 반짝 3프레임
+      if(ch.tapT&&Date.now()-ch.tapT<TOUCH.flash){ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(c.x*K,c.y*K,c.w*K,c.h*K)}// 누르면 번쩍
       // 20.0.x(원장님 지시): 체어 아래엔 진행상황 대신 체어 레벨만. 멈춤·직원 없음은 빨간 글자색으로만 알려요
       {const bad=!roomStaff(ri).length||ch.p&&blocked(ri,ch);const s='Lv '+cl(ch);txt(s,tx+3,ty,11,bad?C.red:C.teal,'center',tw-8,'#fff');
        const bw=((ctx.measureText(s)||{}).width||0)/K,bg=V2('chair_gen/ui/badge'+ch.g);// 세대 배지(바꿀 수 있으면 반짝)

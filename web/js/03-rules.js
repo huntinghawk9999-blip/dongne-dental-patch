@@ -6,7 +6,7 @@ function spawn(){
   const slots=[];S.rooms.forEach((r,ri)=>{for(let ci=0;ci<r.n;ci++)slots.push([ri,ci])});
   const doable=Object.keys(TR).filter(t=>slots.some(([ri,ci])=>canChair(ri,ci,t)));
   if(!doable.length)return;
-  if(S.queue.length>=seats()){S.missed++;return}
+  if(S.queue.length>=seats()){S.missed++;dst().full++;return}
   let ag='young',ax=Math.random();for(const k in AGE){ax-=AGE[k].w;if(ax<=0){ag=k;break}}
   const vk=spawn.vil;spawn.vil=null;if(vk)ag=VIL[vk.id].age||'mid';// 24.0.0 빌런(22-vil.js vilSpawn)
   const type=!vk&&S.served>=3&&!obOn()&&Math.random()<(early()?FEEL.emg.pEarly:FEEL.emg.p)?'emg':ag==='kid'?'kid':'norm';

@@ -68,7 +68,7 @@ function spendDo(yes){const e=S.sevt;S.sevt=null;closeModal();if(!e)return;
   if(e.k==='conf'){const r=skUp(actStaff().filter(y=>y.role==='doc'));toast(r||'모두 최고 진료스킬이라 경험만 쌓았어요')}
   else if(e.k==='dinner'){let n=0;for(const y of [...actStaff(),...vicesA()]){y.grudge=0;y.sulk=null;if(Math.random()<SPEND.dinner.mt&&sv(y,'mt')<5){y.st=y.st||{hp:3,mt:3,sk:3,po:3};y.st.mt=sv(y,'mt')+1;n++}}toast('회식을 했어요'+(n?'. '+n+'명 멘탈 +1':''))}
   else if(e.k==='edu'){const r=skUp(actStaff().filter(y=>y.role==='hyg'||y.role==='aide'));toast(r||'모두 최고 진료스킬이라 경험만 쌓았어요')}
-  else if(e.k==='decor'){S.decor=Math.min(SPEND.decorMax,(S.decor||0)+1);toast('대기실을 새로 꾸몄어요. 기다림 +'+Math.round(SPEND.decorPer*100*S.decor)+'%')}
+  else if(e.k==='decor'){S.decor=Math.min(SPEND.decorMax,(S.decor||0)+1);(decoSync(1)?decoGo:toast)('대기실을 새로 꾸몄어요'+(DECO['d'+S.decor]?'('+DECO['d'+S.decor].n+' 보관함에)':'')+'. 기다림 +'+Math.round(SPEND.decorPer*100*S.decor)+'%')}
   else if(e.k==='fix'){const c=S.rooms[e.ri]&&S.rooms[e.ri].ch[e.ci];if(c)c.broke=0;toast('체어를 고쳤어요')}}
 function mentShow(){const e=S.mevt;if(!e||tutOn()||S.pending||S.intro||!$('modal').hidden)return;const s=S.staff.find(x=>x.id===e.id);if(!s){S.mevt=null;return}
   const now=payOf(s);
@@ -86,7 +86,7 @@ function daySettle(d){const a=S.ds,n=d-a.d,r={from:a.d,to:d-1,n,earned:(S.earned
   S.ds=daySnap(d);S.lastDay=r;(S.dayLog=S.dayLog||[]).unshift(r);S.dayLog.length=Math.min(S.dayLog.length,7);
   S.dayShow=r;dayShowCheck()}
 // 다른 창(휴직 등)이 떠 있거나 튜토리얼 중이면 정산 창은 그 창이 닫힌 뒤에 띄워요
-function dayShowCheck(){const r=S.dayShow;if(!r||tutOn()||S.pending||S.intro||!$('modal').hidden)return;S.dayShow=null;sfx('coin');const e=day1(r);modal((e?day1HTML(r):dayHTML(r))+`<div class="row">${B('mclose',e?'내일로':'확인')}</div>`)}
+function dayShowCheck(){const r=S.dayShow;if(!r||tutOn()||S.pending||S.intro||!$('modal').hidden||['sheet','menu'].some(id=>{const e=$(id);return e&&e.hidden===false}))return;/* 26.0.1 테스터: 창·메뉴를 보는 동안엔 정산 창을 띄우지 않고 닫은 뒤 보여요 */S.dayShow=null;sfx('coin');const e=day1(r);modal((e?day1HTML(r):dayHTML(r))+(S.dsL&&S.dsL.d===r.to?blkHTML(S.dsL,S.dsL.serv):'')+`<div class="row">${B('mclose',e?'내일로':'확인')}</div>`)}
 // 22판 첫 정산 간단판(새 게임 1일차만): 오늘 번 돈·진료 수 2줄 + [내일로]. 옛 저장(S.ul 없음·all·spd 열림)은 늘 보통 창
 const day1=r=>r.from===1&&r.n===1&&!!S.ul&&!S.ul.all&&!S.ul.spd;
 const day1HTML=r=>`<h2>1일차 정산</h2><div class="big">${fmt(r.earned)}</div><p>오늘 진료한 환자 ${r.served.toLocaleString('ko-KR')}명</p>${r.offM>0?`<p class="muted">＋ 자리 비운 사이 수입 <b>${fmt(r.offM)}</b>은 따로 받아요</p>`:''}`;
@@ -98,7 +98,7 @@ function tick(dt){
   if(!S.unl)S.unl=Object.keys(TR).filter(unl);
   for(const t in TR)if(!S.unl.includes(t)&&unl(t)){S.unl.push(t);sfx('up');toast(BOSSUNL[t]?BOSSUNL_MSG:TR[t].n+' 진료가 열렸어요');save()}
   const d=dayNo();if(!S.ds)S.ds=daySnap(d);else if(S.ds.d<d)daySettle(d);if(!S.wave||S.wave.d!==d)waveStart(d);if(S.appDay!==d){S.appDay=d;if(typeof gFreeDay==='function')gFreeDay(d);S.vcand=null;if(!tutOn()&&!newbie())polRoll();if(!newbie()){spendRoll()}}
-  leaveCheck();growCheck();dayShowCheck();mentShow();spendShow();consCheck();vilTick(dt);waveTick(dt);
+  dst();leaveCheck();growCheck();dayShowCheck();mentShow();spendShow();consCheck();vilTick(dt);waveTick(dt);// dst: 날이 바뀌면 어제 기록을 S.dsL로(정산 창 막힌 곳)
   if((S.owed||0)>0&&S.money>0){const x=Math.min(S.owed,S.money);S.owed-=x;S.money-=x;if(!S.owed)toast('밀린 월급을 다 갚았어요')}
   else if((S.dues||0)>0&&S.money>0){const x=Math.min(S.dues,S.money);S.dues-=x;S.money-=x;if(!S.dues)toast('밀린 임대료·세금을 다 냈어요')}
   if(S.queue.length)fixQueue();
@@ -114,21 +114,24 @@ function tick(dt){
     const plan=PA[ri];
     r.ch.forEach((c,ci)=>{
       if(ci>=r.n)return;
+      const D=dst();D.chT+=dt;if(!c.p){if((S.unl||[]).some(t=>canChair(ri,ci,t)))D.idleT+=dt;else D.stopT+=dt}// 담당 팀 없는 빈 체어는 사람 부족(기획 4d48d82)// 26.0.1 오늘 막힌 곳 기록
       if(!c.p){
         if(freeC<=0||tutOn())return;
         const p=S.queue.find(q=>fits(ri,ci,q)&&!emgHold(q)&&!vilHold(q)&&!(drag&&drag.id===q.id)&&sel!==q.id);
         if(p){c.wait+=dt;if(c.wait>=assignDelay()){seat(ri,ci,p);freeC--}}else c.wait=0;
         return;
       }
+      if(c.p.vlate>0&&c.p.vs){if(!(c.walk>0))c.p.vlate-=dt;return}// v7 오분만: 체어를 잡고 30초 늦게 앉아요
       const pl=plan[ci]||{};c.who=pl.who||null;c.hold=pl.wait||null;if(pl.who)usedAll.add(pl.who);if(pl.who2)usedAll.add(pl.who2);
       if(c.walk>0){c.walk-=dt;return}// 18판 QA B1: 체어에 도착할 때까지 진료 시작 안 함
       // 9.3판+9.5판: 진료실에 의사·위생사가 아무도 없거나, 지금 단계의 담당이 없으면 막대가 멈추고
       // 앉은 환자는 대기실처럼 기다림 바가 줄어요. 다 되면 대기실과 같이 돌아가요(대기실 인내심 -1칸)
+      if((pl.bk||pl.wait)&&!(c.walk>0)){const ro=stepRole(c);if(ro==='desk')D.deskT+=dt;else{D.stopT+=dt;D.stopR=D.stopR||{};D.stopR[ro]=(D.stopR[ro]||0)+dt;if(ro==='hyg'&&c.s===5)D.stopR.aide=(D.stopR.aide||0)+dt}}// 준비 단계는 조무사도 메워요(기획 b72e884)
       if(pl.bk){const bk=pl.bk;c.carry=0;if(!tutOn()){c.p.waited+=dt*calm(ri);if(c.p.waited>=c.p.max){c.p=null;c.s=0;c.t=0;c.u=0;c.wait=0;S.missed++;lifeCut(1);sfx('miss');toast((x=>x+ju(x,'이','가'))(bk==='all'?'직원':RSN[bk])+' 없는 체어에서 기다리던 환자가 돌아갔어요')}}return}
       // 11판: 담당이 다른 체어를 보고 있으면 막대만 멈추고 기다려요(게이지는 줄지 않음)
       if(pl.wait||(c.p.vboss&&c.p.vs===1)){c.carry=0;return}// 26.0.0 보스 막대 중엔 진료 멈춤
       // 한 단계가 끝나면 다음 단계 담당은 다음 순간에 다시 정해요(남은 시간은 넘겨줌)
-      const sp=pl.sp*(c.fx>0?EX2.sp.x:1),d=stepDur(c)*vilSlow(c.p),need=(1-c.t)*d/sp,left=dt+(c.carry||0);c.carry=0;
+      const sp=pl.sp*(c.fx>0?EX2.sp.x:1),d=stepDur(c)*vilSlow(c.p,c.s),need=(1-c.t)*d/sp,left=dt+(c.carry||0);c.carry=0;
       if(left>=need&&c.s===4&&c.p.cx&&!c.p.cx.card){c.t=.99;return}// 상담 창에서 고르는 중이면 상담 단계 끝에서 기다려요
       if(left>=need){const role0=pl.role;next(ri,ci);if(c.p)c.carry=Math.min(.5,left-need)}else c.t+=left*sp/d;
     });
@@ -222,7 +225,8 @@ function settle(ms){
   // 18판: #extra가 보이면 창 대신 방치 정산 카드로(게임은 안 멈춰요)
   if(exOn()){offCard(p);S.pending=null}else{S.pending=p;showSettle()}
 }
-function claim(){const p=S.pending;if(!p)return;S.money+=p.money;S.earned=(S.earned||0)+p.money;S.served+=p.pat;S.missed+=p.miss;S.pending=null;closeModal();sfx('coin');fx.push({x:LW/2,y:Y.wait+20,s:'+'+fmt(p.money),t:0});save()}
+function claim(){const p=S.pending;if(!p)return;if(S.dst){S.dst.e0+=p.money;S.dst.s0+=p.pat}// 방치 수입은 하루 어림에서 빼요
+  S.money+=p.money;S.earned=(S.earned||0)+p.money;S.served+=p.pat;S.missed+=p.miss;S.pending=null;closeModal();sfx('coin');fx.push({x:LW/2,y:Y.wait+20,s:'+'+fmt(p.money),t:0});save()}
 
 // 19판 학회·교육(기획 4-2③): 최근 못 받아 떠난 환자에게 가장 많이 모자랐던 질환 스킬을 그 직종에서 가장 낮은 사람에게 +1. 떠난 환자가 없으면 가장 낮은 스킬
 function skUp(list){list=list.filter(s=>s.tk);if(!list.length)return '';const cnt={};(S.left||[]).slice(-20).forEach(x=>x.split(',').forEach(y=>{const t=y.split(':')[0];cnt[t]=(cnt[t]||0)+1}));
@@ -234,4 +238,4 @@ const skCan=list=>list.some(s=>s.tk&&Object.keys(TR).some(t=>unl(t)&&skRoles(t).
 const roomOK=i=>typeof bossClr==='function'&&bossClr(ROOM_LV[i]);// 개정 2: 진료실 2·3 = 평판 Lv100·200 보스 클리어
 const roomNext=lv=>{for(let i=1;i<S.rooms.length;i++)if(!S.rooms[i].open)return roomOK(i)?i:0;return 0};
 function roomAuto(){for(let i=1;i<S.rooms.length;i++){const r=S.rooms[i];if(r.open)continue;if(!S.rooms[i-1].open||!roomOK(i))break;
-  r.open=true;if(i===2&&!S.dlk)S.dlk=1;if(i===NAMEDX.room&&!S.r3gift){S.r3gift=1;const fr=nmFree();if(fr.length){gJoin({gr:3,cid:pick(fr)});setTimeout(()=>toast('진료실 '+(i+1)+' 개원 축하! 특별한 지원자가 왔어요. 직원 메뉴에서 볼 수 있어요'),1500)}}sfx('up');toast('평판 Lv'+ROOM_LV[i]+' 보스 클리어! 진료실 '+(i+1)+ju(i+1,'이','가')+' 열렸어요. 진료팀이 알아서 맡아요');if(i===1&&!S.tut&&typeof tip==='function'){closeSheet();tip('r2');tutUI()}save()}}
+  r.open=true;if(i===2&&!S.dlk)S.dlk=1;if(i===1&&BOSS.big[100]&&BOSS.big[100].gift&&!S.r2gift){S.r2gift=1;S.wreath=1;S.r2day=dayNo()+1;S.r2free=1;decoSync(1);setTimeout(()=>decoGo('개원 축하 화환이 왔어요. 다음 날 손님이 더 와요'),3500)}if(i===NAMEDX.room&&!S.r3gift){S.r3gift=1;const fr=nmFree();if(fr.length){gJoin({gr:3,cid:pick(fr)});setTimeout(()=>toast('진료실 '+(i+1)+' 개원 축하! 특별한 지원자가 왔어요. 직원 메뉴에서 볼 수 있어요'),1500)}}sfx('up');toast('평판 Lv'+ROOM_LV[i]+' 보스 클리어! 진료실 '+(i+1)+ju(i+1,'이','가')+' 열렸어요. 진료팀이 알아서 맡아요');if(i===1&&!S.tut&&typeof tip==='function'){closeSheet();tip('r2');tutUI()}save()}}
